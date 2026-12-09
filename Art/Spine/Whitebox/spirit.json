@@ -1,0 +1,384 @@
+{
+	"skeleton": {
+		"hash": "paper-spirit",
+		"spine": "4.3.75",
+		"x": -60,
+		"y": 0,
+		"width": 120,
+		"height": 120,
+		"images": "./",
+		"audio": null
+	},
+	"bones": [
+		{
+			"name": "root"
+		},
+		{
+			"name": "core",
+			"parent": "root",
+			"y": 52
+		},
+		{
+			"name": "shard_l",
+			"parent": "core",
+			"x": -40,
+			"y": -6
+		},
+		{
+			"name": "shard_r",
+			"parent": "core",
+			"x": 40,
+			"y": -6
+		}
+	],
+	"slots": [
+		{
+			"name": "shard_l",
+			"bone": "shard_l",
+			"attachment": "diamond"
+		},
+		{
+			"name": "shard_r",
+			"bone": "shard_r",
+			"attachment": "diamond"
+		},
+		{
+			"name": "core",
+			"bone": "core",
+			"attachment": "diamond"
+		},
+		{
+			"name": "eye_l",
+			"bone": "core",
+			"attachment": "eye"
+		},
+		{
+			"name": "eye_r",
+			"bone": "core",
+			"attachment": "eye"
+		}
+	],
+	"skins": [
+		{
+			"name": "default",
+			"attachments": {
+				"shard_l": {
+					"diamond": {
+						"width": 64,
+						"height": 64,
+						"scaleX": 0.35,
+						"scaleY": 0.35
+					}
+				},
+				"shard_r": {
+					"diamond": {
+						"width": 64,
+						"height": 64,
+						"scaleX": 0.35,
+						"scaleY": 0.35
+					}
+				},
+				"core": {
+					"diamond": {
+						"width": 64,
+						"height": 64,
+						"scaleX": 1.1,
+						"scaleY": 1.1
+					}
+				},
+				"eye_l": {
+					"eye": {
+						"width": 12,
+						"height": 12,
+						"x": -9,
+						"y": 4
+					}
+				},
+				"eye_r": {
+					"eye": {
+						"width": 12,
+						"height": 12,
+						"x": 9,
+						"y": 4
+					}
+				}
+			}
+		}
+	],
+	"animations": {
+		"idle": {
+			"bones": {
+				"core": {
+					"translate": [
+						{},
+						{
+							"time": 0.7,
+							"y": 6
+						},
+						{
+							"time": 1.4
+						}
+					]
+				},
+				"shard_l": {
+					"translate": [
+						{},
+						{
+							"time": 0.7,
+							"y": -6
+						},
+						{
+							"time": 1.4
+						}
+					],
+					"rotate": [
+						{},
+						{
+							"time": 1.4,
+							"value": 360
+						}
+					]
+				},
+				"shard_r": {
+					"translate": [
+						{
+							"y": -6
+						},
+						{
+							"time": 0.7
+						},
+						{
+							"time": 1.4,
+							"y": -6
+						}
+					],
+					"rotate": [
+						{},
+						{
+							"time": 1.4,
+							"value": -360
+						}
+					]
+				}
+			}
+		},
+		"move": {
+			"bones": {
+				"core": {
+					"translate": [
+						{},
+						{
+							"time": 0.2,
+							"y": 12
+						},
+						{
+							"time": 0.4
+						}
+					],
+					"rotate": [
+						{},
+						{
+							"time": 0.2,
+							"value": 8
+						},
+						{
+							"time": 0.4
+						}
+					]
+				}
+			}
+		},
+		"attack": {
+			"bones": {
+				"core": {
+					"translate": [
+						{},
+						{
+							"time": 0.12,
+							"x": -8
+						},
+						{
+							"time": 0.2,
+							"x": 20
+						},
+						{
+							"time": 0.35
+						}
+					]
+				},
+				"shard_r": {
+					"translate": [
+						{},
+						{
+							"time": 0.2,
+							"x": 22
+						},
+						{
+							"time": 0.35
+						}
+					]
+				}
+			}
+		},
+		"hit": {
+			"slots": {
+				"shard_l": {
+					"rgba": [
+						{
+							"color": "ff9a9aff"
+						},
+						{
+							"color": "ffffffff",
+							"time": 0.3
+						}
+					]
+				},
+				"shard_r": {
+					"rgba": [
+						{
+							"color": "ff9a9aff"
+						},
+						{
+							"color": "ffffffff",
+							"time": 0.3
+						}
+					]
+				},
+				"core": {
+					"rgba": [
+						{
+							"color": "ff9a9aff"
+						},
+						{
+							"color": "ffffffff",
+							"time": 0.3
+						}
+					]
+				},
+				"eye_l": {
+					"rgba": [
+						{
+							"color": "ff9a9aff"
+						},
+						{
+							"color": "ffffffff",
+							"time": 0.3
+						}
+					]
+				},
+				"eye_r": {
+					"rgba": [
+						{
+							"color": "ff9a9aff"
+						},
+						{
+							"color": "ffffffff",
+							"time": 0.3
+						}
+					]
+				}
+			},
+			"bones": {
+				"core": {
+					"scale": [
+						{
+							"x": 1.2,
+							"y": 0.8
+						},
+						{
+							"time": 0.3
+						}
+					]
+				}
+			}
+		},
+		"die": {
+			"slots": {
+				"shard_l": {
+					"rgba": [
+						{
+							"color": "ffffffff"
+						},
+						{
+							"color": "ffffff00",
+							"time": 0.5
+						}
+					]
+				},
+				"shard_r": {
+					"rgba": [
+						{
+							"color": "ffffffff"
+						},
+						{
+							"color": "ffffff00",
+							"time": 0.5
+						}
+					]
+				},
+				"core": {
+					"rgba": [
+						{
+							"color": "ffffffff"
+						},
+						{
+							"color": "ffffff00",
+							"time": 0.5
+						}
+					]
+				},
+				"eye_l": {
+					"rgba": [
+						{
+							"color": "ffffffff"
+						},
+						{
+							"color": "ffffff00",
+							"time": 0.5
+						}
+					]
+				},
+				"eye_r": {
+					"rgba": [
+						{
+							"color": "ffffffff"
+						},
+						{
+							"color": "ffffff00",
+							"time": 0.5
+						}
+					]
+				}
+			},
+			"bones": {
+				"root": {
+					"scale": [
+						{},
+						{
+							"time": 0.5,
+							"x": 0.1,
+							"y": 1.4
+						}
+					]
+				}
+			}
+		},
+		"merge": {
+			"bones": {
+				"root": {
+					"scale": [
+						{},
+						{
+							"time": 0.15,
+							"x": 1.35,
+							"y": 1.35
+						},
+						{
+							"time": 0.4
+						}
+					]
+				}
+			}
+		}
+	}
+}

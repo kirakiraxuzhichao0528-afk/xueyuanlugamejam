@@ -1,0 +1,4 @@
+Id,Element,Hp,Atk,Move
+fire,fire,360,50,2
+wind,wind,280,60,4
+water,water,300,40,2

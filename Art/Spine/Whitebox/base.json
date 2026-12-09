@@ -1,0 +1,188 @@
+{
+	"skeleton": {
+		"hash": "paper-base",
+		"spine": "4.3.75",
+		"x": -60,
+		"y": 0,
+		"width": 120,
+		"height": 100,
+		"images": "./",
+		"audio": null
+	},
+	"bones": [
+		{
+			"name": "root"
+		},
+		{
+			"name": "tower",
+			"parent": "root",
+			"y": 30
+		},
+		{
+			"name": "barrel",
+			"parent": "tower",
+			"x": 34,
+			"y": 18
+		}
+	],
+	"slots": [
+		{
+			"name": "barrel",
+			"bone": "barrel",
+			"attachment": "barrel"
+		},
+		{
+			"name": "tower",
+			"bone": "tower",
+			"attachment": "block"
+		}
+	],
+	"skins": [
+		{
+			"name": "default",
+			"attachments": {
+				"barrel": {
+					"barrel": {
+						"width": 48,
+						"height": 20
+					}
+				},
+				"tower": {
+					"block": {
+						"width": 64,
+						"height": 56,
+						"scaleX": 1.1,
+						"scaleY": 1.1
+					}
+				}
+			}
+		}
+	],
+	"animations": {
+		"idle": {
+			"bones": {
+				"barrel": {
+					"rotate": [
+						{},
+						{
+							"time": 1.0,
+							"value": 6
+						},
+						{
+							"time": 2.0
+						}
+					]
+				}
+			}
+		},
+		"attack": {
+			"bones": {
+				"barrel": {
+					"translate": [
+						{},
+						{
+							"time": 0.08,
+							"x": -12
+						},
+						{
+							"time": 0.35
+						}
+					]
+				},
+				"tower": {
+					"scale": [
+						{},
+						{
+							"time": 0.08,
+							"x": 0.95,
+							"y": 1.05
+						},
+						{
+							"time": 0.35
+						}
+					]
+				}
+			}
+		},
+		"hit": {
+			"slots": {
+				"barrel": {
+					"rgba": [
+						{
+							"color": "ff9a9aff"
+						},
+						{
+							"color": "ffffffff",
+							"time": 0.3
+						}
+					]
+				},
+				"tower": {
+					"rgba": [
+						{
+							"color": "ff9a9aff"
+						},
+						{
+							"color": "ffffffff",
+							"time": 0.3
+						}
+					]
+				}
+			},
+			"bones": {
+				"tower": {
+					"translate": [
+						{
+							"x": -6
+						},
+						{
+							"time": 0.1,
+							"x": 6
+						},
+						{
+							"time": 0.3
+						}
+					]
+				}
+			}
+		},
+		"die": {
+			"slots": {
+				"barrel": {
+					"rgba": [
+						{
+							"color": "ffffffff"
+						},
+						{
+							"color": "ffffff00",
+							"time": 0.5
+						}
+					]
+				},
+				"tower": {
+					"rgba": [
+						{
+							"color": "ffffffff"
+						},
+						{
+							"color": "ffffff00",
+							"time": 0.5
+						}
+					]
+				}
+			},
+			"bones": {
+				"root": {
+					"scale": [
+						{},
+						{
+							"time": 0.5,
+							"x": 1.2,
+							"y": 0.05
+						}
+					]
+				}
+			}
+		}
+	}
+}

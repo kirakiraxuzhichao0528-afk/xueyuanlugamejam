@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="NHnT1kD5dHbEdvt7Rakns4">
+<head data-page-node-id="FzAs6dmyPRjpjB6jw38j2l">
+<meta charset="UTF-8" data-page-node-id="PcidLHnLAnaHHi02wBgkZB">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="YkURYihQfWGv7CctHJkwBs">
+<title>碰撞猫 · 战棋+大本营 一关</title>
+<style>
+  :root { --bg:#f4f2ec; --panel:#fff; --text:#2c2c2a; --muted:#5f5e5a; --border:#d3d1c7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); font-family:"Microsoft YaHei",system-ui,sans-serif; color:var(--text);
+         display:flex; flex-direction:column; align-items:center; padding:18px; min-height:100vh; }
+  h1 { font-size:18px; font-weight:500; margin:0 0 4px; }
+  .sub { font-size:13px; color:var(--muted); margin:0 0 8px; }
+  #hud { font-size:13px; color:var(--muted); margin-bottom:8px; }
+  #status { font-size:14px; min-height:22px; margin:0 0 10px; font-weight:500; }
+  #wrap { position:relative; }
+  canvas { display:block; border:1px solid var(--border); border-radius:10px; background:#fbfaf6; cursor:pointer; }
+  #bar { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
+  button { font-size:14px; padding:8px 16px; border:1px solid var(--border); border-radius:8px; background:var(--panel); cursor:pointer; color:var(--text); }
+  button:hover { border-color:#888780; }
+  button.primary { background:#185FA5; color:#fff; border-color:#185FA5; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  #legend { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.7; text-align:center; }
+  .ovl { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+         background:rgba(44,44,42,.62); border-radius:10px; flex-direction:column; gap:12px; }
+  .ovl.show { display:flex; }
+  .ovl .msg { font-size:20px; font-weight:500; color:#fff; text-align:center; }
+  .ovl .ttl { font-size:16px; font-weight:500; color:#fff; }
+  .opts { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .card { width:150px; background:#fff; border-radius:10px; padding:14px 10px; cursor:pointer; text-align:center; border:2px solid transparent; }
+  .card:hover { border-color:#185FA5; }
+  .card .cn { font-size:15px; font-weight:500; margin-bottom:6px; color:#2c2c2a; }
+  .card .cd { font-size:12px; color:#5f5e5a; line-height:1.5; }
+  .fish { width:120px; height:120px; border-radius:12px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; border:2px solid transparent; color:#fff; font-size:15px; font-weight:500; }
+  .fish:hover { border-color:#fff; }
+</style>
+</head>
+<body data-page-node-id="UUk8gFZYA0KERwi3e2siJ9">
+  <h1 data-page-node-id="B0dcHDmapJaaOj0bpFICXd">碰撞猫 · 战棋 + 大本营</h1>
+  <p class="sub" data-page-node-id="L64PI3B8lfWdeZcQgpHXCr">摧毁敌方大本营即胜 · 单位自动攻击相邻敌人 · 击败敌人 30% 掉鱼 · 3 鱼换一只猫</p>
+  <div id="hud" data-page-node-id="2cMQFZenVdxU2TEMyukshC"></div>
+  <div id="status" data-page-node-id="8tdxcXehv4kAxKP93AQ7dK">你的回合 · 部署 / 走位 / 合成 / 用卡，然后点「结束回合」</div>
+  <div id="wrap" data-page-node-id="AwzXKNXuA77X4HPbnfL4Kx">
+    <canvas id="game" width="720" height="420" data-page-node-id="FCf8HZDR3VY4AOFkRF7qQA"></canvas>
+    <div class="ovl" id="overlay" data-page-node-id="4rlFT69oJ9JiZDlf9QKESx"><div class="msg" id="ovmsg" data-page-node-id="DVYQ3eiN9LB7H60bKLH3Xf"></div><button id="ovbtn" class="primary" data-page-node-id="1xjBUsMYEBSpES6rZ9L220">再来一局</button></div>
+    <div class="ovl" id="cardPick" data-page-node-id="zYAgYA4g69b8leYGlLQAja"><div class="ttl" data-page-node-id="4JADyctUEIrMJpHXtkK7rb">开局抽一张地形卡</div><div class="opts" id="cardOptions" data-page-node-id="cBr9tzgn81F8vXgJvw37li"></div></div>
+    <div class="ovl" id="fishPick" data-page-node-id="cp4FYF0L93QlsXsYneS7lr"><div class="ttl" data-page-node-id="uFKYvTuBtQhhczWNRITIMC">集齐 3 条鱼！选一种颜色换猫</div><div class="opts" id="fishOptions" data-page-node-id="SVDYdE69FSecF6MDmqH7jr"></div></div>
+    <div class="ovl" id="guide"><div class="ttl">玩法引导</div><div class="msg" id="guideMsg">每回合：部署猫 / 走位 / 合成 / 用卡<br>操作完点「结束回合」<br>双方单位会自动攻击</div><button id="guideBtn" class="primary">知道了</button></div>
+  </div>
+  <div id="bar" data-page-node-id="IJiB16ucvfKBKuKH7Yp8Lq">
+    <button id="endTurn" class="primary" data-page-node-id="a3IRHWsEhpTZf3ViNVs5Ey">结束回合</button>
+    <button id="useCard" disabled data-page-node-id="UWE61BjqgkIvBj9oZJptr5">用卡</button>
+    <button id="redeem" disabled data-page-node-id="EUOA9bJbtvXEpFxOScVxmh">兑换鱼换猫</button>
+    <button id="restart" data-page-node-id="wgFgQAGdjEy9NIS2QAXebT">重新开始</button>
+  </div>
+  <div id="legend" data-page-node-id="iQVlXprCyzjY7ZcmXA6seD">
+    圆=我方猫 · 方=敌人 · 蓝块/红块=大本营 · 金圈=选中 · 绿格=可移动 · 粉格=可合成 · 火克风·风克水·水克火 ·
+    水域(水强火弱)·火焰地(火强水弱)·高地(减伤)·草丛(闪避)·裂谷(走不过)
+  </div>
+
+<script>
+const COLS=8, ROWS=6, CELL=70, BELT_W=80;
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status');
+const hudEl=document.getElementById('hud');
+const overlay=document.getElementById('overlay');
+const ovmsg=document.getElementById('ovmsg');
+
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const EL={
+  fire:{name:'火',color:'#e24b4a',dark:'#8f2a2a'},
+  wind:{name:'风',color:'#7cb342',dark:'#4d7a24'},
+  water:{name:'水',color:'#42a5f5',dark:'#1d5f94'}
+};
+const BEATS={fire:'wind',wind:'water',water:'fire'};
+const STATS={
+  1:{atk:2,hp:4,move:2,r:16},
+  2:{atk:3,hp:7,move:2,r:21},
+  3:{atk:5,hp:12,move:3,r:26}
+};
+const TERRAIN={
+  water:{name:'水域',color:'#8ec9f0'},
+  lava:{name:'火焰地',color:'#e8a06a'},
+  high:{name:'高地',color:'#d9b57c'},
+  grass:{name:'草丛',color:'#9ccc65'},
+  rift:{name:'裂谷',color:'#6b6b6b'}
+};
+const DEPLOY={p:[0,2],e:[5,7]};
+const BASE_HP=20;
+const CARDS=[
+  {id:'water',name:'生成水域',desc:'把一格空格变成水域（水强火弱）'},
+  {id:'high',name:'生成高地',desc:'把一格空格变成高地（受击减伤）'},
+  {id:'swap',name:'交换地块',desc:'交换两格的地形和上面的单位'}
+];
+
+let units=[];
+let playerBelt=[], enemyBelt=[];
+let playerPool=5, enemyPool=5;
+let terrain={};
+let playerBaseHp=BASE_HP, enemyBaseHp=BASE_HP;
+let fishCount=0;
+let turn='p';
+let selected=null, deploySel=null;
+let movable=new Map(), attackable=[], deployable=[];
+let myCard=null, cardMode=false, swapSel=null, cardTargets=[], cardUses=0;
+let gameOver=false, stepCount=0, turnToken=0;
+
+function key(c,r){return c+','+r;}
+function out(c,r){return c<0||c>=COLS||r<0||r>=ROWS;}
+function blocked(c,r){return terrain[key(c,r)]==='rift';}
+function unitAt(c,r){return units.find(u=>u.hp>0&&u.col===c&&u.row===r);}
+function isBaseAt(c,r,side){return (side==='e'&&c===7&&r===2)||(side==='p'&&c===0&&r===2);}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function rndEl(){return ['fire','wind','water'][Math.floor(Math.random()*3)];}
+
+function makeUnit(side,el,lv,col,row){
+  const s=STATS[lv];
+  return {id:Math.random().toString(36).slice(2),side,element:el,level:lv,
+          hp:s.hp,maxHp:s.hp,atk:s.atk,move:s.move,col,row,moved:false};
+}
+
+function init(){
+  turnToken++;
+  units=[];playerBelt=[];enemyBelt=[];playerPool=5;enemyPool=5;
+  playerBaseHp=BASE_HP;enemyBaseHp=BASE_HP;fishCount=0;
+  terrain={};
+  terrain[key(1,2)]='water'; terrain[key(1,3)]='water';
+  terrain[key(3,1)]='high'; terrain[key(3,2)]='rift'; terrain[key(3,3)]='rift'; terrain[key(3,4)]='grass';
+  terrain[key(5,2)]='lava'; terrain[key(5,3)]='lava';
+  units.push(makeUnit('p','wind',1,0,1));
+  units.push(makeUnit('p','water',1,0,3));
+  units.push(makeUnit('p','fire',1,0,4));
+  units.push(makeUnit('e','water',1,6,1));
+  units.push(makeUnit('e','fire',1,6,3));
+  units.push(makeUnit('e','wind',1,6,4));
+  turn='p';selected=null;deploySel=null;movable=new Map();attackable=[];deployable=[];
+  myCard=null;cardMode=false;swapSel=null;cardTargets=[];cardUses=3;
+  gameOver=false;stepCount=0;
+  overlay.classList.remove('show');
+  document.getElementById('useCard').textContent='用卡';
+  document.getElementById('useCard').disabled=true;
+  updateRedeemBtn();
+  setStatus('你的回合 · 部署 / 走位 / 合成 / 用卡，然后点「结束回合」');
+  render();
+  showCardPick();
+}
+
+function setStatus(t){statusEl.textContent=t;}
+
+function deploySpots(side){
+  const [minC,maxC]=DEPLOY[side];
+  const spots=[];
+  for(let c=minC;c<=maxC;c++)for(let r=0;r<ROWS;r++){
+    if(blocked(c,r)||unitAt(c,r))continue;
+    if(isBaseAt(c,r,side))continue;
+    if(isBaseAt(c,r,side==='p'?'e':'p'))continue;
+    spots.push([c,r]);
+  }
+  return spots;
+}
+
+function getMovable(u){
+  const res=new Map();
+  const visited=new Set([key(u.col,u.row)]);
+  let frontier=[[u.col,u.row,0]];
+  while(frontier.length){
+    const next=[];
+    for(const [c,r,d] of frontier){
+      if(d>=u.move)continue;
+      for(const [dc,dr] of DIRS){
+        const nc=c+dc,nr=r+dr;
+        if(out(nc,nr)||blocked(nc,nr))continue;
+        if(isBaseAt(nc,nr,'p')||isBaseAt(nc,nr,'e'))continue;
+        const k=key(nc,nr);
+        if(visited.has(k))continue;
+        const t=unitAt(nc,nr);
+        if(t){
+          if(t.side===u.side&&t.element===u.element&&t.level===u.level&&t.level<3){
+            res.set(k,{type:'merge',col:nc,row:nr});visited.add(k);
+          }
+          continue;
+        }
+        visited.add(k);
+        res.set(k,{type:'move',col:nc,row:nr});
+        next.push([nc,nr,d+1]);
+      }
+    }
+    frontier=next;
+  }
+  return res;
+}
+
+function getTargetsInRange(a){
+  const targets=[];
+  for(const [dc,dr] of DIRS){
+    const nc=a.col+dc,nr=a.row+dr;
+    if(out(nc,nr))continue;
+    const t=unitAt(nc,nr);
+    if(t&&t.side!==a.side)targets.push(t);
+    if(isBaseAt(nc,nr,a.side==='p'?'e':'p'))targets.push({isBase:true,side:a.side==='p'?'e':'p'});
+  }
+  return targets;
+}
+
+function atkModifier(att){
+  const t=terrain[key(att.col,att.row)];
+  let m=1;
+  if(t==='water'&&att.element==='water')m*=1.3;
+  if(t==='water'&&att.element==='fire')m*=0.7;
+  if(t==='lava'&&att.element==='fire')m*=1.3;
+  if(t==='lava'&&att.element==='water')m*=0.7;
+  return m;
+}
+function defModifier(def){
+  const t=terrain[key(def.col,def.row)];
+  if(t==='high')return 0.7;
+  if(t==='grass'&&Math.random()<0.3)return 0;
+  return 1;
+}
+function calcDamage(att,def){
+  let mult=1;
+  if(BEATS[att.element]===def.element)mult*=1.3;
+  else if(BEATS[def.element]===att.element)mult*=0.7;
+  mult*=atkModifier(att);
+  mult*=defModifier(def);
+  return Math.max(1,Math.round(att.atk*mult));
+}
+function chooseTarget(att,targets){
+  let best=targets[0],bs=-Infinity;
+  for(const t of targets){
+    let s;
+    if(t.isBase)s=att.atk;
+    else{
+      s=calcDamage(att,t);
+      if(s>=t.hp)s+=100;
+      if(BEATS[att.element]===t.element)s+=30;
+    }
+    if(s>bs){bs=s;best=t;}
+  }
+  return best;
+}
+
+function onUnitDeath(t){
+  units=units.filter(u=>u.id!==t.id);
+  const rate = t.level===1?0.3:(t.level===2?0.6:0.9);
+  if(Math.random()<rate){fishCount++;setStatus('掉了一条鱼！');}
+  updateRedeemBtn();
+}
+
+function doAttack(att,t){
+  let dmg;
+  if(t.isBase){
+    dmg=att.atk;
+    if(t.side==='e')enemyBaseHp-=dmg;else playerBaseHp-=dmg;
+    setStatus(`${EL[att.element].name}${att.side==='p'?'猫':'敌人'} 攻击大本营，${dmg} 伤害`);
+  }else{
+    dmg=calcDamage(att,t);
+    t.hp-=dmg;
+    const tag=BEATS[att.element]===t.element?'（克制）':(BEATS[t.element]===att.element?'（被克）':'');
+    setStatus(`${EL[att.element].name}${att.side==='p'?'猫':'敌人'} 攻击 ${EL[t.element].name}${t.side==='p'?'猫':'敌人'}，${dmg} 伤害${tag}`);
+    if(t.hp<=0)onUnitDeath(t);
+  }
+}
+
+function autoAttackAll(side){
+  const attackers=units.filter(u=>u.side===side&&u.hp>0);
+  for(const a of attackers){
+    if(gameOver)break;
+    const targets=getTargetsInRange(a);
+    if(targets.length){
+      const t=chooseTarget(a,targets);
+      doAttack(a,t);
+      if(checkEnd())return;
+    }
+  }
+}
+
+function checkEnd(){
+  if(enemyBaseHp<=0){gameOver=true;ovmsg.innerHTML='胜利！<br>敌方大本营被摧毁';overlay.classList.add('show');render();return true;}
+  if(playerBaseHp<=0){gameOver=true;ovmsg.innerHTML='失败<br>我方大本营被摧毁';overlay.classList.add('show');render();return true;}
+  return false;
+}
+
+function mergeInto(mover,target){
+  target.level+=1;
+  const s=STATS[target.level];
+  target.maxHp=s.hp;target.hp=s.hp;target.atk=s.atk;target.move=s.move;
+  units=units.filter(u=>u.id!==mover.id);
+}
+
+function refillBelts(){
+  if(stepCount%2===0){
+    if(playerPool>0&&playerBelt.length<3){playerBelt.push(makeUnit('p',rndEl(),1,-1,-1));playerPool--;}
+    if(enemyPool>0&&enemyBelt.length<3){enemyBelt.push(makeUnit('e',rndEl(),1,-1,-1));enemyPool--;}
+  }
+}
+
+function endTurn(){
+  if(gameOver||turn!=='p')return;
+  selected=null;deploySel=null;movable=new Map();attackable=[];deployable=[];cardMode=false;swapSel=null;cardTargets=[];
+  setStatus('我方自动攻击…');
+  render();
+  autoAttackAll('p');
+  if(gameOver)return;
+  turn='e';
+  stepCount++;
+  refillBelts();
+  setStatus('敌人回合…');
+  render();
+  enemyTurn();
+}
+
+async function enemyTurn(){
+  const token=++turnToken;
+  await sleep(350);
+  if(gameOver||token!==turnToken)return;
+  enemyAI();
+  render();
+  await sleep(300);
+  if(token!==turnToken)return;
+  autoAttackAll('e');
+  render();
+  await sleep(250);
+  if(checkEnd())return;
+  turn='p';
+  stepCount++;
+  refillBelts();
+  units.forEach(u=>u.moved=false);
+  setStatus('你的回合 · 部署 / 走位 / 合成 / 用卡，然后点「结束回合」');
+  render();
+}
+
+function enemyAI(){
+  const enemies=units.filter(u=>u.side==='e'&&u.hp>0);
+  const players=units.filter(u=>u.side==='p'&&u.hp>0);
+  // 合成
+  for(const e of enemies){
+    for(const [dc,dr] of DIRS){
+      const t=unitAt(e.col+dc,e.row+dr);
+      if(t&&t.side==='e'&&t.element===e.element&&t.level===e.level&&t.level<3){
+        mergeInto(e,t);return;
+      }
+    }
+  }
+  // 部署
+  if(enemyBelt.length>0){
+    const spots=deploySpots('e');
+    if(spots.length){
+      const u=enemyBelt.shift();
+      let best=spots[0],bd=Infinity;
+      for(const [c,r] of spots){
+        let d=9999;
+        for(const p of players)d=Math.min(d,Math.abs(c-p.col)+Math.abs(r-p.row));
+        if(d<bd){bd=d;best=[c,r];}
+      }
+      u.col=best[0];u.row=best[1];units.push(u);
+      return;
+    }
+  }
+  // 移动（BFS 寻路到玩家大本营或最近玩家）
+  for(const e of enemies){
+    const target=chooseEnemyTarget(e,players);
+    if(!target)break;
+    const mv=bestEnemyMove(e,target,players);
+    if(mv){e.col=mv[0];e.row=mv[1];return;}
+  }
+}
+
+function chooseEnemyTarget(e,players){
+  // 优先靠近玩家大本营
+  let best=null,bs=-Infinity;
+  for(const p of players){
+    const dist=bfsDist(e.col,e.row,p.col,p.row);
+    if(dist===Infinity)continue;
+    let s=-dist;
+    if(BEATS[e.element]===p.element)s+=20;
+    if(s>bs){bs=s;best=p;}
+  }
+  if(!best){
+    // 追大本营
+    const db=bfsDist(e.col,e.row,0,2);
+    if(db!==Infinity)best={col:0,row:2,isBase:true};
+  }
+  return best;
+}
+
+function bfsDist(sc,sr,tc,tr){
+  if(sc===tc&&sr===tr)return 0;
+  const q=[[sc,sr,0]];
+  const seen=new Set([key(sc,sr)]);
+  while(q.length){
+    const [c,r,d]=q.shift();
+    for(const [dc,dr] of DIRS){
+      const nc=c+dc,nr=r+dr;
+      if(nc===tc&&nr===tr)return d+1;
+      if(out(nc,nr)||blocked(nc,nr))continue;
+      if(isBaseAt(nc,nr,'p')||isBaseAt(nc,nr,'e'))continue;
+      if(unitAt(nc,nr))continue;
+      const k=key(nc,nr);
+      if(seen.has(k))continue;
+      seen.add(k);
+      q.push([nc,nr,d+1]);
+    }
+  }
+  return Infinity;
+}
+
+function adjacent(c1,r1,c2,r2){return Math.abs(c1-c2)+Math.abs(r1-r2)===1;}
+
+function bestEnemyMove(e,target,players){
+  const opts=[];
+  for(const [dc,dr] of DIRS){
+    const nc=e.col+dc,nr=e.row+dr;
+    if(out(nc,nr)||blocked(nc,nr))continue;
+    if(isBaseAt(nc,nr,'p')||isBaseAt(nc,nr,'e'))continue;
+    if(unitAt(nc,nr))continue;
+    const dist=bfsDist(nc,nr,target.col,target.row);
+    let s=-dist;
+    for(const p of players){
+      if(adjacent(nc,nr,p.col,p.row)&&BEATS[p.element]===e.element)s-=8;
+    }
+    for(const [dc2,dr2] of DIRS){
+      const t2=unitAt(nc+dc2,nr+dr2);
+      if(t2&&t2.side==='e'&&t2.element===e.element&&t2.level===e.level&&t2.level<3)s+=6;
+    }
+    opts.push([nc,nr,s]);
+  }
+  if(!opts.length)return null;
+  opts.sort((a,b)=>b[2]-a[2]);
+  const best=opts.filter(o=>o[2]===opts[0][2]);
+  return best[Math.floor(Math.random()*best.length)];
+}
+
+// ---- 卡系统 ----
+function showCardPick(){
+  const opts=document.getElementById('cardOptions');
+  opts.innerHTML='';
+  for(const c of CARDS){
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML='<div class="cn">'+c.name+'</div><div class="cd">'+c.desc+'</div>';
+    d.onclick=function(){chooseCard(c.id);};
+    opts.appendChild(d);
+  }
+  document.getElementById('cardPick').classList.add('show');
+}
+function chooseCard(id){
+  myCard=id;cardUses=3;
+  document.getElementById('cardPick').classList.remove('show');
+  updateCardBtn();
+  document.getElementById('guide').classList.add('show');
+}
+function updateCardBtn(){
+  const btn=document.getElementById('useCard');
+  if(!myCard){btn.textContent='用卡';btn.disabled=true;return;}
+  const name=CARDS.find(c=>c.id===myCard).name;
+  btn.textContent='用卡：'+name+'（剩'+cardUses+'次）';
+  btn.disabled=cardUses<=0;
+}
+function startUseCard(){
+  if(turn!=='p'||gameOver||!myCard)return;
+  if(cardMode){cardMode=false;swapSel=null;cardTargets=[];setStatus('取消用卡');render();return;}
+  cardMode=true;swapSel=null;
+  selected=null;deploySel=null;movable=new Map();attackable=[];deployable=[];
+  if(myCard==='swap'){cardTargets=allCells();setStatus('交换地块：点第一格');}
+  else{cardTargets=emptyCells();setStatus(myCard==='water'?'生成水域：点一个空格':'生成高地：点一个空格');}
+  render();
+}
+function allCells(){
+  const a=[];for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++)a.push([c,r]);return a;
+}
+function emptyCells(){
+  const a=[];
+  for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
+    if(!terrain[key(c,r)]&&!unitAt(c,r)&&!isBaseAt(c,r,'p')&&!isBaseAt(c,r,'e'))a.push([c,r]);
+  }
+  return a;
+}
+function doSwap(c1,r1,c2,r2){
+  if(isBaseAt(c1,r1,'p')||isBaseAt(c1,r1,'e')||isBaseAt(c2,r2,'p')||isBaseAt(c2,r2,'e'))return;
+  const t1=terrain[key(c1,r1)],t2=terrain[key(c2,r2)];
+  if(t1)terrain[key(c2,r2)]=t1;else delete terrain[key(c2,r2)];
+  if(t2)terrain[key(c1,r1)]=t2;else delete terrain[key(c1,r1)];
+  const u1=unitAt(c1,r1),u2=unitAt(c2,r2);
+  if(u1){u1.col=c2;u1.row=r2;}
+  if(u2){u2.col=c1;u2.row=r1;}
+}
+
+// ---- 鱼换猫 ----
+function updateRedeemBtn(){
+  const btn=document.getElementById('redeem');
+  btn.textContent='兑换鱼换猫（'+fishCount+'/3）';
+  btn.disabled=fishCount<3;
+}
+function showFishPick(){
+  const opts=document.getElementById('fishOptions');
+  opts.innerHTML='';
+  for(const el of ['fire','wind','water']){
+    const d=document.createElement('div');
+    d.className='fish';
+    d.style.background=EL[el].color;
+    d.textContent=EL[el].name+'猫';
+    d.onclick=function(){chooseFish(el);};
+    opts.appendChild(d);
+  }
+  document.getElementById('fishPick').classList.add('show');
+}
+function chooseFish(el){
+  fishCount-=3;
+  playerBelt.push(makeUnit('p',el,1,-1,-1));
+  document.getElementById('fishPick').classList.remove('show');
+  updateRedeemBtn();
+  setStatus('兑换成功！一只 '+EL[el].name+'猫 进入传送带');
+  render();
+}
+
+// ---- 交互 ----
+function onClickBelt(y){
+  const slot=Math.floor(y/130);
+  if(slot>=playerBelt.length){deploySel=null;render();return;}
+  deploySel=slot;
+  selected=null;movable=new Map();attackable=[];
+  deployable=deploySpots('p');
+  setStatus('已选传送带猫 · 点击绿格部署（己方半场）');
+  render();
+}
+
+function onClickBoard(c,r){
+  if(turn!=='p'||gameOver)return;
+
+  if(cardMode){
+    if(myCard==='swap'){
+      if(!swapSel){swapSel=[c,r];setStatus('交换地块：点第二格');render();}
+      else{
+        doSwap(swapSel[0],swapSel[1],c,r);
+        swapSel=null;cardMode=false;cardTargets=[];cardUses--;updateCardBtn();
+        setStatus('交换完成');
+        render();
+      }
+      return;
+    }
+    if(emptyCells().some(s=>s[0]===c&&s[1]===r)){
+      terrain[key(c,r)]=(myCard==='water'?'water':'high');
+      cardMode=false;cardTargets=[];cardUses--;updateCardBtn();
+      setStatus(myCard==='water'?'生成水域完成':'生成高地完成');
+      render();
+    }
+    return;
+  }
+
+  if(deploySel!==null){
+    if(playerBelt[deploySel]&&deployable.some(s=>s[0]===c&&s[1]===r)){
+      const u=playerBelt[deploySel];
+      u.col=c;u.row=r;u.moved=true;
+      units.push(u);playerBelt.splice(deploySel,1);
+      deploySel=null;deployable=[];
+      setStatus('部署成功');
+      render();
+      return;
+    }
+    deploySel=null;deployable=[];setStatus('取消部署');render();
+    return;
+  }
+
+  const clicked=unitAt(c,r);
+  if(selected!==null){
+    const sel=units.find(u=>u.id===selected);
+    if(!sel){selected=null;movable=new Map();render();return;}
+    const mk=key(c,r);
+    if(movable.has(mk)){
+      const mv=movable.get(mk);
+      if(mv.type==='merge'){
+        mergeInto(sel,clicked);
+        setStatus(`合成！Lv${clicked.level} ${EL[clicked.element].name}猫`);
+      }else{
+        sel.col=c;sel.row=r;sel.moved=true;
+        setStatus(`${EL[sel.element].name}猫 走位了`);
+      }
+      selected=null;movable=new Map();
+      render();return;
+    }
+    if(clicked&&clicked.side==='p'&&!clicked.moved){
+      selected=clicked.id;selectUnit(clicked);render();return;
+    }
+    selected=null;movable=new Map();render();
+    return;
+  }
+  if(clicked&&clicked.side==='p'&&!clicked.moved){
+    selected=clicked.id;selectUnit(clicked);render();
+  }
+}
+
+function selectUnit(u){
+  movable=u.moved?new Map():getMovable(u);
+  setStatus('点击绿格走位 / 粉格合成');
+}
+
+canvas.addEventListener('click',(ev)=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=ev.clientX-rect.left,y=ev.clientY-rect.top;
+  if(x<BELT_W){onClickBelt(y);}
+  else if(x<BELT_W+COLS*CELL){
+    const c=Math.floor((x-BELT_W)/CELL),r=Math.floor(y/CELL);
+    if(!out(c,r))onClickBoard(c,r);
+  }
+});
+
+document.getElementById('endTurn').addEventListener('click',endTurn);
+document.getElementById('restart').addEventListener('click',init);
+document.getElementById('ovbtn').addEventListener('click',init);
+document.getElementById('useCard').addEventListener('click',startUseCard);
+document.getElementById('redeem').addEventListener('click',showFishPick);
+document.getElementById('guideBtn').addEventListener('click',()=>{
+  document.getElementById('guide').classList.remove('show');
+});
+
+// ---- 渲染 ----
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // 玩家传送带
+  ctx.fillStyle='#ece9e0';ctx.fillRect(0,0,BELT_W,canvas.height);
+  ctx.fillStyle='#5f5e5a';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('我方传送带',BELT_W/2,16);
+  for(let i=0;i<3;i++){
+    const sy=60+i*130;
+    ctx.strokeStyle='#d3d1c7';ctx.strokeRect(10,sy-34,BELT_W-20,68);
+    if(playerBelt[i]){
+      const u=playerBelt[i],rr=STATS[u.level].r;
+      ctx.beginPath();ctx.arc(BELT_W/2,sy,rr,0,Math.PI*2);
+      ctx.fillStyle=EL[u.element].color;ctx.fill();
+      ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+      if(deploySel===i){ctx.beginPath();ctx.arc(BELT_W/2,sy,rr+4,0,Math.PI*2);ctx.strokeStyle='#ef9f27';ctx.lineWidth=2.5;ctx.stroke();}
+      ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText(u.level,BELT_W/2,sy);
+    }
+  }
+  // 敌人传送带
+  const ex=BELT_W+COLS*CELL;
+  ctx.fillStyle='#f0e8e6';ctx.fillRect(ex,0,BELT_W,canvas.height);
+  ctx.fillStyle='#5f5e5a';ctx.fillText('敌方传送带',ex+BELT_W/2,16);
+  for(let i=0;i<3;i++){
+    const sy=60+i*130;
+    ctx.strokeStyle='#d3d1c7';ctx.strokeRect(ex+10,sy-34,BELT_W-20,68);
+    if(enemyBelt[i]){
+      const u=enemyBelt[i],rr=STATS[u.level].r;
+      ctx.fillStyle=EL[u.element].dark;
+      ctx.fillRect(ex+BELT_W/2-rr,sy-rr,rr*2,rr*2);
+      ctx.lineWidth=2;ctx.strokeStyle='#d32f2f';ctx.strokeRect(ex+BELT_W/2-rr,sy-rr,rr*2,rr*2);
+      ctx.fillStyle='#fff';ctx.fillText(u.level,ex+BELT_W/2,sy);
+    }
+  }
+  // 棋盘 + 地形
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const x=BELT_W+c*CELL,y=r*CELL;
+    const t=terrain[key(c,r)];
+    if(t)ctx.fillStyle=TERRAIN[t].color;
+    else ctx.fillStyle='#fbfaf6';
+    ctx.fillRect(x,y,CELL,CELL);
+    ctx.strokeStyle='#e2dfd5';ctx.strokeRect(x+.5,y+.5,CELL-1,CELL-1);
+    if(t){
+      ctx.fillStyle='#fff';ctx.font='11px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(TERRAIN[t].name,x+CELL/2,y+CELL/2);
+    }
+  }
+  // 大本营
+  drawBase(0,2,'#2f6fb0','我方',playerBaseHp);
+  drawBase(7,2,'#c0392b','敌方',enemyBaseHp);
+  // 高亮
+  for(const [c,r] of deployable){ctx.fillStyle='rgba(99,153,34,.25)';ctx.fillRect(BELT_W+c*CELL+2,r*CELL+2,CELL-4,CELL-4);}
+  if(cardMode){
+    for(const [c,r] of cardTargets){
+      const isSel=swapSel&&swapSel[0]===c&&swapSel[1]===r;
+      ctx.fillStyle=isSel?'rgba(239,159,39,.55)':'rgba(255,200,60,.32)';
+      ctx.fillRect(BELT_W+c*CELL+2,r*CELL+2,CELL-4,CELL-4);
+    }
+  }
+  for(const [k,mv] of movable){
+    const [c,r]=k.split(',').map(Number);
+    ctx.fillStyle=mv.type==='merge'?'rgba(211,83,126,.30)':'rgba(99,153,34,.25)';
+    ctx.fillRect(BELT_W+c*CELL+2,r*CELL+2,CELL-4,CELL-4);
+  }
+  // 单位
+  for(const u of units){
+    if(u.hp<=0)continue;
+    const x=BELT_W+u.col*CELL+CELL/2,y=u.row*CELL+CELL/2;
+    const rr=STATS[u.level].r;
+    if(u.side==='p'){
+      ctx.beginPath();ctx.arc(x,y,rr,0,Math.PI*2);
+      ctx.fillStyle=EL[u.element].color;ctx.fill();
+      ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+    }else{
+      ctx.fillStyle=EL[u.element].dark;
+      ctx.fillRect(x-rr,y-rr,rr*2,rr*2);
+      ctx.lineWidth=2;ctx.strokeStyle='#d32f2f';ctx.strokeRect(x-rr,y-rr,rr*2,rr*2);
+    }
+    if(selected===u.id){
+      ctx.beginPath();ctx.arc(x,y,rr+4,0,Math.PI*2);
+      ctx.strokeStyle='#ef9f27';ctx.lineWidth=2.5;ctx.stroke();
+    }
+    ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(u.level,x,y);
+    const bw=rr*2,bh=4,bx=x-bw/2,by=y+rr+4;
+    ctx.fillStyle='#d3d1c7';ctx.fillRect(bx,by,bw,bh);
+    ctx.fillStyle=u.hp/u.maxHp>.5?'#639922':(u.hp/u.maxHp>.25?'#ef9f27':'#e24b4a');
+    ctx.fillRect(bx,by,bw*(u.hp/u.maxHp),bh);
+  }
+  hudEl.textContent='我方大本营 '+playerBaseHp+'/12 · 敌方大本营 '+enemyBaseHp+'/12 · 鱼 ×'+fishCount;
+}
+
+function drawBase(c,r,color,label,hp){
+  const x=BELT_W+c*CELL,y=r*CELL;
+  ctx.fillStyle=color;ctx.fillRect(x+4,y+4,CELL-8,CELL-8);
+  ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(label,x+CELL/2,y+CELL/2-9);
+  ctx.font='bold 13px sans-serif';
+  ctx.fillText(hp,x+CELL/2,y+CELL/2+11);
+}
+
+init();
+</script>
+</body>
+</html>

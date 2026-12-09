@@ -1,0 +1,7 @@
+Id,Side,Tier,Part,OffsetX,OffsetY,W,H,CornerX,CornerY
+CastleEnemy1,enemy,1,body,0.0,0.0,459,438,56.9,411.7
+CastleEnemy1Shadow,enemy,1,shadow,-70.0,240.8,526,199,56.9,411.7
+CastleEnemy2,enemy,2,body,0.0,0.0,776,1097,73.2,974.6
+CastleCat1,player,1,body,0.0,0.0,542,527,538.6,442.6
+CastleCat1Shadow,player,1,shadow,-146.4,190.4,661,329,538.6,442.6
+CastleCat2,player,2,body,0.0,0.0,879,1019,794.0,1013.7

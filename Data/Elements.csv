@@ -1,0 +1,5 @@
+Id,Speed,AtkCoef,Beats
+fire,20,1.25,wind
+wind,40,0.8,water
+water,30,1.0,fire
+hero,70,2.0,

@@ -1,0 +1,21 @@
+paper.png
+	size: 256, 128
+	filter: Linear, Linear
+circle
+	bounds: 0, 0, 64, 64
+body
+	bounds: 64, 0, 56, 64
+diamond
+	bounds: 120, 0, 64, 64
+limb
+	bounds: 184, 0, 28, 40
+ear
+	bounds: 212, 0, 32, 32
+tail
+	bounds: 0, 64, 20, 64
+block
+	bounds: 20, 64, 64, 56
+barrel
+	bounds: 84, 64, 48, 20
+eye
+	bounds: 132, 64, 12, 12

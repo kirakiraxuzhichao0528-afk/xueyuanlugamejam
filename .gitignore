@@ -1,0 +1,20 @@
+# UE 生成目录
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+
+# 插件的生成目录
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# 本机杂项
+*.tmp
+Thumbs.db

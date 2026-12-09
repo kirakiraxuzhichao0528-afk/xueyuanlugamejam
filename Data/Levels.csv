@@ -1,0 +1,14 @@
+Id,Type,Cols,Rows,BaseRow,EnemyBaseTier,PlayerBaseTier,HasPlayerBase,PlayerPool,EnemyPool,PlayerBeltInterval,EnemyBeltInterval,PlayerBeltPreset,EnemyBeltPreset,HasCard,FixedCard,Terrains,PlayerUnits,PlayerRandom,EnemyUnits,EnemyRandom,Boss,Mechanic,GuideAction,GuideCount,FirstKillDrop,StartFull,AiTier,Tip
+b1,battle,1,1,0,weak,weak,0,0,0,0,0,0,0,0,,,hero:1,0,,0,,,attack,,0,1,1,第1关：行动条满后，点敌方大本营攻击
+b2,battle,5,3,1,weak,weak,0,0,0,0,0,0,0,0,,,fire:1;wind:1;water:1,0,,0,,,move,,0,0,1,第2关：点猫 → 点绿格走位，接近敌方大本营
+b3,battle,8,6,2,weak,weak,0,0,0,0,0,0,0,0,,,wind:1;wind:1;wind:1;wind:1;fire:1;fire:1;fire:1;fire:1;water:1;water:1;water:1;water:1,0,fire:1;wind:1;water:1,0,,,merge,2,1,0,1,第3关：把同色同级猫移到一起碰撞合成
+b4,battle,8,6,2,weak,weak,0,0,0,0,0,0,0,0,,water:3:2;water:4:4;high:4:3;grass:5:2;lava:3:4,,8,,4,,,manual,,0,0,1,不仅猫猫和元素精灵间存在“水克火、火克风、风克水”的克制关系\n地形也会影响站位，高地会减伤，草丛加闪避\n水猫站在水域会变强，火猫站水域变弱……以此类推
+b5,battle,10,8,4,weak,weak,1,-1,5,72,288,1,0,0,,water:3:2;water:6:5,fire:1;wind:1;water:1,0,,3,,,deploy,,0,0,1,第5关：守住我方大本营，传送带持续出兵
+b6,battle,10,8,4,weak,weak,1,5,3,72,72,1,0,1,rift,water:3:2;high:6:5,fire:1;wind:1;water:1,0,,3,,,card,,0,0,2,第6关：点「用卡」生成裂谷，改写地形
+b7,battle,10,8,4,weak,weak,1,6,5,72,72,1,0,1,,water:3:2;water:3:5;water:6:2;water:6:5;water:4:4,fire:1;wind:1;water:1,0,,4,,,,,0,0,2,第7关：水域增多，练站位与克制
+b8,battle,10,8,4,weak,weak,1,6,6,72,72,1,0,1,,water:3:2;high:5:3;grass:6:5;high:4:5,fire:1;wind:1;water:1,0,,5,,,,,0,0,2,第8关：水域+高地+草丛混合
+b9,battle,10,8,4,mid,weak,1,6,7,72,72,1,0,1,,water:2:2;rift:4:3;rift:4:4;high:6:5,fire:1;wind:1;water:1,0,,5,,,,,0,0,3,第9关：裂谷不可通行，学会绕路
+b10,battle,10,8,4,mid,weak,1,7,8,72,72,1,0,1,,water:2:2;lava:7:2;high:3:5;grass:6:5;rift:4:3;rift:4:4,fire:1;wind:1;water:1,0,,6,,,,,0,0,3,第10关：全地形混合
+elite,elite,10,8,4,mid,weak,1,7,9,72,72,1,0,1,,water:3:2;water:6:5,fire:1;wind:1;water:1,0,,6,,tide,,,0,0,3,精英关：潮汐涨落，泡水不能动/攻击
+b12,battle,10,8,4,mid,weak,1,8,10,72,72,1,0,1,,water:2:2;high:5:3;grass:6:5,fire:1;wind:1;water:1,0,,7,,,,,0,0,3,第12关：多地形综合考验
+boss,boss,10,8,4,mid,weak,1,10,10,72,72,1,0,1,,water:2:2;water:2:5;lava:7:2;lava:7:5;high:3:1;high:6:6;grass:3:6;grass:6:1;rift:4:3;rift:4:4;rift:5:3;rift:5:4,fire:1;wind:1;water:1,0,,8,water,tide,,,0,0,3,Boss关：潮汐+地形变化，摧毁大本营并击败水之龙

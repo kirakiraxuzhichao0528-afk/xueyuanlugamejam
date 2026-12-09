@@ -1,0 +1,4 @@
+Id,Hp,Atk,Range
+weak,100,10,1
+mid,130,13,1
+strong,150,15,2

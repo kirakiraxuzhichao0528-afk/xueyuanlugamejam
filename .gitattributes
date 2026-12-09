@@ -1,0 +1,6 @@
+# 不设 text=auto：中文文档和脚本按原样存取，避免换行与编码被改写
+*.uasset binary
+*.umap binary
+*.png binary
+*.jpg binary
+*.webp binary

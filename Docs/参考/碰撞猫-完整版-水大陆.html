@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="seJDMjYhBcGca7T2ZUAlVR">
+<head data-page-node-id="fT2RpfmZObxk2vSavXaJqW">
+<meta charset="UTF-8" data-page-node-id="PKy4MUWeHd3sFmEuH7lA1r">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="RrRVYE4ATcFQigo8TAl1RX">
+<title>碰撞猫 · 战棋+大本营</title>
+<style>
+  :root { --bg:#f4f2ec; --panel:#fff; --text:#2c2c2a; --muted:#5f5e5a; --border:#d3d1c7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); font-family:"Microsoft YaHei",system-ui,sans-serif; color:var(--text);
+         display:flex; flex-direction:column; align-items:center; padding:16px; min-height:100vh; }
+  h1 { font-size:18px; font-weight:500; margin:0 0 4px; }
+  .sub { font-size:13px; color:var(--muted); margin:0 0 8px; }
+  #hud { font-size:13px; color:var(--muted); margin-bottom:8px; }
+  #status { font-size:14px; min-height:22px; margin:0 0 10px; font-weight:500; }
+  #wrap { position:relative; }
+  canvas { display:block; border:1px solid var(--border); border-radius:10px; background:#fbfaf6; cursor:pointer; }
+  #bar { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
+  button { font-size:14px; padding:8px 14px; border:1px solid var(--border); border-radius:8px; background:var(--panel); cursor:pointer; color:var(--text); }
+  button:hover { border-color:#888780; }
+  button.primary { background:#185FA5; color:#fff; border-color:#185FA5; }
+  button.warn { background:#e2a04a; color:#fff; border-color:#e2a04a; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  #legend { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.9; text-align:center; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-1px; margin:0 2px; }
+  .ovl { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+         background:rgba(44,44,42,.62); border-radius:10px; flex-direction:column; gap:12px; z-index:10; }
+  .ovl.show { display:flex; }
+  #guide.ovl.show { z-index:25; }
+  #gmPanel.ovl.show { z-index:30; max-height:92%; overflow-y:auto; padding:16px; }
+  #storyPanel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,18,16,.9);z-index:100;flex-direction:column;gap:14px;padding:28px;}
+  #storyPanel.show{display:flex;}
+  #storyPanel .sbox{max-width:600px;text-align:center;}
+  #storyPanel .stitle{font-size:19px;font-weight:700;color:#EF9F27;margin-bottom:16px;}
+  #storyPanel .stext{font-size:16px;color:#f0ede4;line-height:2;white-space:pre-line;}
+  #storyPanel .sbtn{margin-top:22px;padding:10px 34px;font-size:15px;}
+  .ovl .msg { font-size:18px; font-weight:500; color:#fff; text-align:center; line-height:1.7; }
+  .ovl .ttl { font-size:16px; font-weight:500; color:#fff; }
+  .opts { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .card { width:150px; background:#fff; border-radius:10px; padding:14px 10px; cursor:pointer; text-align:center; border:2px solid transparent; }
+  .card:hover { border-color:#185FA5; }
+  .card .cn { font-size:15px; font-weight:500; margin-bottom:6px; color:#2c2c2a; }
+  .card .cd { font-size:12px; color:#5f5e5a; line-height:1.5; }
+  .fish { width:110px; height:110px; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; border:2px solid transparent; color:#fff; font-size:15px; font-weight:500; }
+  .fish:hover { border-color:#fff; }
+  .gm-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom:12px; }
+  .gm-label { color:#fff; font-size:13px; width:72px; text-align:right; }
+  .gm-sep { width:100%; height:1px; background:rgba(255,255,255,.28); }
+  .gm-opt { position:relative; padding:8px 26px 8px 14px; background:#fff; color:#2c2c2a; border:1px solid #d3d1c7; border-radius:8px; cursor:pointer; font-size:14px; }
+  .gm-opt.on { background:#5dc98a; color:#fff; border-color:#5dc98a; }
+  .gm-opt.on::after { content:''; position:absolute; right:7px; bottom:5px; width:6px; height:11px; border-right:2.5px solid #fff; border-bottom:2.5px solid #fff; transform:rotate(45deg); }
+  /* ===== 局外系统 ===== */
+  .screen{display:none;width:100%;max-width:960px;margin:0 auto;}
+  .screen.active{display:block;}
+  #battleScreen.screen.active{display:flex;flex-direction:column;align-items:center;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .coinbox{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:700;color:#8a5a12;}
+  .coin{width:20px;height:20px;border-radius:50%;background:#EF9F27;position:relative;display:inline-block;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);}
+  .coin::after{content:'';position:absolute;left:4px;right:4px;top:9px;height:2.5px;background:#a86a10;border-radius:1px;}
+  .iconbtn{cursor:pointer;background:var(--panel);border:2px solid var(--border);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:border-color .12s;}
+  .iconbtn:hover{border-color:#185FA5;}
+  #expeditionBtn{width:240px;height:170px;margin:24px auto;}
+  .menubtns{display:flex;gap:18px;justify-content:center;}
+  .menubtns .iconbtn{width:130px;height:100px;}
+  .chapdots{display:flex;gap:12px;justify-content:center;margin-top:26px;}
+  .chapdot{width:15px;height:15px;border-radius:50%;background:#B4B2A9;}
+  .chapdot.on{background:#EF9F27;}
+  svg.ic{width:52px;height:52px;}
+  svg.ic.sm{width:34px;height:34px;}
+  .mapwrap{position:relative;border:2px solid var(--border);border-radius:16px;background:#fbfaf6;padding:10px;}
+  .node{position:absolute;transform:translate(-50%,-50%);cursor:pointer;}
+  .node .nbody{width:32px;height:32px;border-radius:8px;border:2px solid #8a8577;background:#fff;display:flex;align-items:center;justify-content:center;position:relative;}
+  .node.elite .nbody{border-width:3px;border-color:#b87333;width:40px;height:40px;}
+  .node.boss .nbody{border-width:3px;border-color:#8e2a2a;width:48px;height:48px;box-shadow:0 0 0 3px rgba(142,42,42,.2);}
+  .node.done .nbody{background:#cfe6c4;}
+  .node.current .nbody{box-shadow:0 0 0 4px #ef9f27;}
+  .node.locked{opacity:.5;pointer-events:none;}
+  .node.skipped{opacity:.35;filter:grayscale(1);pointer-events:none;}
+  .lockbadge{position:absolute;right:-6px;bottom:-6px;width:17px;height:17px;border-radius:50%;background:#4a4a4a;display:flex;align-items:center;justify-content:center;z-index:3;box-shadow:0 1px 2px rgba(0,0,0,.3);}
+  .nlabel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:800;color:#fff;pointer-events:none;text-shadow:0 1px 1px rgba(0,0,0,.35);}
+  .gm-sel{background:#fff;color:#2c2c2a;border:1px solid #d3d1c7;border-radius:8px;padding:7px 10px;font-size:14px;}
+  .nline{position:absolute;height:3px;background:#c9c4b4;transform-origin:left center;}
+  .treewrap{position:relative;height:620px;border:2px solid var(--border);border-radius:16px;background:#fbfaf6;overflow:hidden;}
+  .treecol{display:flex;flex-direction:column;gap:14px;}
+  .unlock{display:flex;align-items:center;gap:10px;padding:10px 14px;border:2px solid var(--border);border-radius:12px;background:var(--panel);cursor:pointer;}
+  .unlock.locked{opacity:.5;filter:grayscale(.9);}
+  .unlock .uico{width:40px;height:40px;flex:0 0 auto;}
+  .unlock .price{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:700;color:#8a5a12;}
+  .unlock .price.poor{color:#B4B2A9;}
+  .codexwrap{display:flex;flex-direction:column;gap:14px;}
+  .codexrow{display:flex;gap:8px;flex-wrap:wrap;}
+  .codexcell{width:46px;height:46px;border-radius:9px;background:#B4B2A9;opacity:.28;position:relative;display:flex;align-items:center;justify-content:center;}
+  .codexcell.on{opacity:1;}
+  .codexcount{font-size:16px;font-weight:700;color:var(--muted);}
+  .stars{font-size:42px;letter-spacing:8px;margin:6px 0;}
+  .star{color:#B4B2A9;}
+  .star.on{color:#EF9F27;}
+  .resultline{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;}
+  .resultline .coin{width:16px;height:16px;}
+  .rtitle{font-size:24px;font-weight:700;color:#2c2c2a;text-align:center;margin-bottom:4px;}
+  .settlebox{max-width:340px;margin:6px auto 0;background:#fff;border:2px solid var(--border);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:10px;}
+  .settlerow{display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#3a3935;}
+  .settlerow .k{display:flex;align-items:center;gap:8px;}
+  .settlerow .v{font-weight:700;font-variant-numeric:tabular-nums;}
+  .settlerow .v.plus{color:#4c8c3a;}
+  .settlerow .v.zero{color:#B4B2A9;}
+  .settlesep{border-top:1px dashed #c9c4b4;margin:2px 0;}
+  .settletotal{max-width:340px;margin:10px auto 0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:800;color:#2c2c2a;}
+  .settletotal .coin{width:22px;height:22px;}
+  .handicon{display:inline-block;animation:point 1.2s ease-in-out infinite;transform-origin:50% 70%;}
+  @keyframes point{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .deckcards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;}
+  .deckcard{width:96px;height:120px;border:2px solid var(--border);border-radius:12px;background:var(--panel);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative;}
+  .deckcard.sel{border-color:#5dc98a;box-shadow:0 0 0 3px rgba(93,201,138,.35);}
+  .backbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+</style>
+</head>
+<body data-page-node-id="jeIHCJ5XjWMrshTCVneTSc">
+  <!-- ===== 局外：主页 ===== -->
+  <div id="homeScreen" class="screen active">
+    <div class="topbar"><div class="coinbox"><span class="coin"></span><span id="homeCoins">0</span></div></div>
+    <div class="iconbtn" id="expeditionBtn">
+      <svg class="ic" viewBox="0 0 48 48"><rect x="9" y="4" width="4" height="40" rx="1" fill="#8a8577"/><path d="M13 8 L42 15 L13 24 Z" fill="#e24b4a"/></svg>
+      <span>远征</span>
+    </div>
+    <div class="menubtns">
+      <div class="iconbtn" id="treeBtn">
+        <svg class="ic sm" viewBox="0 0 48 48"><path d="M24 6 V42" stroke="#7a5a2a" stroke-width="4"/><path d="M24 16 L10 28 M24 16 L38 28 M24 26 L14 36 M24 26 L34 36" stroke="#7cb342" stroke-width="4" fill="none"/></svg>
+        <span>成长树</span>
+      </div>
+      <div class="iconbtn" id="codexBtn">
+        <svg class="ic sm" viewBox="0 0 48 48"><rect x="7" y="7" width="10" height="10" rx="2" fill="#5f5e5a"/><rect x="19" y="7" width="10" height="10" rx="2" fill="#5f5e5a"/><rect x="31" y="7" width="10" height="10" rx="2" fill="#5f5e5a"/><rect x="7" y="19" width="10" height="10" rx="2" fill="#5f5e5a"/><rect x="19" y="19" width="10" height="10" rx="2" fill="#5f5e5a"/><rect x="31" y="19" width="10" height="10" rx="2" fill="#5f5e5a"/><rect x="7" y="31" width="10" height="10" rx="2" fill="#5f5e5a"/><rect x="19" y="31" width="10" height="10" rx="2" fill="#5f5e5a"/><rect x="31" y="31" width="10" height="10" rx="2" fill="#5f5e5a"/></svg>
+        <span>图鉴</span>
+      </div>
+      <div class="iconbtn" id="storyHomeBtn">
+        <svg class="ic sm" viewBox="0 0 48 48"><path d="M8 10 A20 20 0 0 1 40 10 V38 A20 20 0 0 0 8 38 Z" fill="#EF9F27"/><path d="M8 10 A20 20 0 0 0 8 38" fill="none" stroke="#a86a10" stroke-width="2"/><path d="M14 16 L32 16 M14 22 L32 22 M14 28 L28 28" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+        <span>剧情</span>
+      </div>
+    </div>
+    <div class="chapdots" id="homeChapDots"></div>
+  </div>
+  <!-- ===== 局外：远征地图 ===== -->
+  <div id="expeditionScreen" class="screen">
+    <div class="backbar"><div class="iconbtn" id="expedBack"><svg class="ic sm" viewBox="0 0 48 48"><path d="M30 8 L14 24 L30 40" stroke="#2c2c2a" stroke-width="5" fill="none" stroke-linecap="round"/></svg></div><div id="expedTitle" style="font-size:16px;font-weight:600;">第 1 章</div></div>
+    <div class="mapwrap" id="mapWrap"></div>
+  </div>
+  <!-- ===== 局外：成长树 ===== -->
+  <div id="treeScreen" class="screen">
+    <div class="backbar"><div class="iconbtn" id="treeBack"><svg class="ic sm" viewBox="0 0 48 48"><path d="M30 8 L14 24 L30 40" stroke="#2c2c2a" stroke-width="5" fill="none" stroke-linecap="round"/></svg></div><div style="font-size:16px;font-weight:600;">成长树</div><div class="coinbox"><span class="coin"></span><span id="treeCoins">0</span></div></div>
+    <div class="treewrap" id="treeWrap"></div>
+  </div>
+  <!-- ===== 局外：图鉴 ===== -->
+  <div id="codexScreen" class="screen">
+    <div class="backbar"><div class="iconbtn" id="codexBack"><svg class="ic sm" viewBox="0 0 48 48"><path d="M30 8 L14 24 L30 40" stroke="#2c2c2a" stroke-width="5" fill="none" stroke-linecap="round"/></svg></div><div style="font-size:16px;font-weight:600;">图鉴</div><div class="codexcount" id="codexCount">0/21</div></div>
+    <div class="codexwrap" id="codexWrap"></div>
+  </div>
+  <!-- ===== 局外：卡组选择 ===== -->
+  <div id="deckScreen" class="screen">
+    <div class="ttl" style="color:#2c2c2a;text-align:center;margin-bottom:6px;">三选一 · 选地形卡</div>
+    <div style="color:#5f5e5a;text-align:center;margin-bottom:14px;font-size:13px;">从 3 张中选 1 张，作为本局可用的地形卡（限用 3 次）</div>
+    <div class="deckcards" id="deckCards"></div>
+    <div style="text-align:center;margin-top:18px;"><button class="primary" id="deckOk" disabled>开始</button></div>
+  </div>
+  <!-- ===== 局外：结算 ===== -->
+  <div id="resultScreen" class="screen">
+    <div class="rtitle" id="resultTitle">恭喜过关！</div>
+    <div class="stars" id="resultStars"></div>
+    <div class="settlebox" id="settleBox"></div>
+    <div class="settletotal" id="settleTotal"></div>
+    <div style="text-align:center;margin-top:18px;"><button class="primary" id="resultBtn">继续</button></div>
+  </div>
+  <!-- ===== 局内：战斗 ===== -->
+  <div id="battleScreen" class="screen">
+  <h1 data-page-node-id="43Qu8IdhlH6O87YzkcZCaR">碰撞猫 · 战棋 + 大本营</h1>
+  <p class="sub" data-page-node-id="F8QfwYw1EVq3SYJ4Am5sKm">摧毁敌方大本营即胜 · 击败敌人掉魔法石（Lv1=50% / Lv2=70% / Lv3=90%）· 2 魔法石换一只猫</p>
+  <div id="hud" data-page-node-id="xKFtj5yEgD4tkesbTJpKyC"></div>
+  <div id="status" data-page-node-id="CsywFK345cOzxUpHJzHbVU">你的回合 · 部署 / 走位 / 合成 / 用卡，然后点「结束回合」</div>
+  <div id="wrap" data-page-node-id="5JhSBXldOpdwkorOPx0tQ5">
+    <canvas id="game" width="800" height="512" data-page-node-id="uJhdZisVsT5dW26AnuvxqF"></canvas>
+    <div class="ovl" id="overlay" data-page-node-id="JWzHGy1Im6dNEDNUDLshXq"><div class="msg" id="ovmsg" data-page-node-id="g1HZxUBu8CQ4i5IQSumOCO"></div><button id="ovbtn" class="primary" data-page-node-id="v9sDyhm5jNzO5nmMaawmxz">再来一局</button></div>
+    <div class="ovl" id="cardPick" data-page-node-id="GDX07rfPx0ReLzmz4P0QlN"><div class="ttl" data-page-node-id="YoejJFQ6gMpDrlOV3UyY3L">开局抽一张地形卡</div><div class="opts" id="cardOptions" data-page-node-id="RivRLnv1az64tJttTk0mFE"></div></div>
+    <div class="ovl" id="fishPick" data-page-node-id="vvZHFilzvHpJrGymkZYLqY"><div class="ttl" data-page-node-id="AsWTZWlT6SoIzOz6tseAn0">集齐 2 颗魔法石！选一种颜色换猫</div><div class="opts" id="fishOptions" data-page-node-id="FVZwqIBqoyI3ASyE20uPsx"></div></div>
+    <div class="ovl" id="cardHandPick"><div class="ttl">选一张地形卡</div><div class="opts" id="cardHandOptions"></div></div>
+    <div class="ovl" id="guide" data-page-node-id="igR6K1A0NTqCE3LE66K3yy"><div class="ttl" id="guideTitle" data-page-node-id="kDBxrViRMZiP00eonV7qxm">玩法引导</div><div class="msg" id="guideMsg" data-page-node-id="ayHausIg5mtM8sw3GoWUZQ">每回合：部署猫 / 走位 / 合成 / 用卡<br data-page-node-id="xtSogT1E7QHVVfse3zvr9S">操作完点「结束回合」<br data-page-node-id="WyU0J9HQUACK739HTdnJw8">双方单位会自动攻击</div><button id="guideBtn" class="primary" data-page-node-id="9YCK0Mivt6KCqsYXODccZn">知道了</button></div>
+    <div class="ovl" id="gmPanel"><div class="ttl">GM 调试面板</div><div class="gm-row"><span class="gm-label">模式</span><button class="gm-opt" id="gmM1">阵营回合</button><button class="gm-opt" id="gmM2">一方一步</button><button class="gm-opt" id="gmM3">文明六同步</button><button class="gm-opt" id="gmM4">行动条</button></div><div class="gm-row"><span class="gm-label">攻击</span><button class="gm-opt" id="gmAtkAuto">自动攻击</button><button class="gm-opt" id="gmAtkManual">手动攻击</button></div><div class="gm-row"><span class="gm-label">大本营攻速</span><button class="gm-opt" id="gmSpd1">慢</button><button class="gm-opt" id="gmSpd2">中</button><button class="gm-opt" id="gmSpd3">快</button></div><div class="gm-row"><span class="gm-label">调试</span><button class="gm-opt" id="gmWin">强制胜利</button><button class="gm-opt" id="gmLose">强制失败</button><button class="gm-opt" id="gmReset">重置存档</button><button class="gm-opt" id="gmAddCoins">加1000金币</button></div><div class="gm-row"><span class="gm-label">跳关</span><select class="gm-sel" id="gmJumpSel"></select><button class="gm-opt" id="gmJumpGo">跳到这关</button></div><button id="gmClose" class="primary">关闭</button></div>
+  </div>
+  <div id="bar" data-page-node-id="psKsbj24vWa31tmGoPJ2st">
+    <button id="endTurn" class="primary" data-page-node-id="CcnzYooP89E9zMxKiFEeKS">结束回合</button>
+    <button id="undo" data-page-node-id="Cm2EyaOJuabBFtfVC59uum">撤回</button>
+    <button id="useCard" disabled data-page-node-id="uQnLIHiYQciuJJ6dhkOhml">用卡</button>
+    <button id="redeem" disabled data-page-node-id="kKRLEEVP5JYHfMNrNJYnqW">兑换魔法石换猫</button>
+    <button id="upgrade" disabled>升级大本营</button>
+    <button id="gmBtn" class="warn" data-page-node-id="9FTuSWLHgUTOdZzE95bWgI">GM</button>
+    <button id="restart" data-page-node-id="V01CHIvnLxTwcD2JeeFB6Y">重新开始</button>
+  </div>
+  <div id="legend" data-page-node-id="sOKCOPEMGzKwvgjLECzZYv">
+    圆=我方猫 · 方=敌人 · 白块/黑块=大本营 · 克制环：
+    <span class="dot" style="background:#e24b4a" data-page-node-id="m976FGdcSbclrRzjeEQj2W"></span>→<span class="dot" style="background:#7cb342" data-page-node-id="lPB5gCnaaFlsw99rJBWdwe"></span>→<span class="dot" style="background:#42a5f5" data-page-node-id="TMCYaSwedHP3YDXaDJ8zOd"></span>→<span class="dot" style="background:#e24b4a" data-page-node-id="7jzQC2CL8A1K17zNzOE7Et"></span>
+    · 地形：<span class="dot" style="background:#8ec9f0" data-page-node-id="oeDKyF5yWIDCxhWdH7TUfK"></span>水域(水强火弱) <span class="dot" style="background:#e8a06a" data-page-node-id="ivSrW0xGEQIepUBlK2W3DX"></span>火焰地(火强水弱)
+    <span class="dot" style="background:#d9b57c" data-page-node-id="Mv5K4ZELoM20uBbm8JZbQh"></span>高地(减伤)     <span class="dot" style="background:#9ccc65" data-page-node-id="8lCVdQ8ibLPXDMeFEQQfny"></span>草丛(闪避) <span class="dot" style="background:#6b6b6b" data-page-node-id="fQLU9lQGrV8TK7dg3TM2GA"></span>裂谷(走不过)
+  </div>
+  </div>
+  <div id="storyPanel"><div class="sbox"><div class="stitle" id="storyTitle"></div><div class="stext" id="storyText"></div><button class="primary sbtn" id="storyBtn">继续</button></div></div>
+
+<script>
+// ===== 局外系统：数据 =====
+const SAVE_KEY='collision_cat_save_v1';
+const STORY={
+  intro:{title:'序章',text:'这是一个猫猫王国，三座元素堡垒守护着大家，猫猫们安居乐业。\n\n有一天，上古魔法书被挖掘出土。各派猫猫争相抢夺，争斗惊动了魔法书——上古魔力喷涌而出，打乱了三座元素堡垒的平衡，堡垒变得不稳定。\n\n主角猫猫潜入储藏室想偷走魔法书。伸手触碰的那一刻，魔法书魔力彻底失控。风暴之中，主角获得了掌握魔法书的力量……'},
+  c1_b1:{title:'第 1 关',text:'主角向外逃跑，遇到一座元素精灵建造的大本营，意识到正是魔法书造成元素精灵蔓延、侵占猫猫的家园。'},
+  c1_b2:{title:'第 2 关',text:'主角遇到三只猫，震惊地发现它们看起来不正常——原来是魔法书失控，让猫猫被元素力量侵染了。正在交谈时，前方又出现一座元素大本营。主角说：「我来指挥你们打！」'},
+  c1_b3:{title:'第 3 关',text:'猫猫们告诉主角一个特殊情况：两只猫可以自由地合并成一只、或拆分成两只了。主角大为震惊。'},
+  c1_b4:{title:'第 4 关',text:'猫猫们告诉主角，猫猫王国的大陆已经变成元素大陆了。从这里开始，你们踏上了大陆地图。'},
+  c1_ch1:{title:'宝箱',text:'路边发现一个闪闪发光的宝箱。'},
+  c1_ev1:{title:'随机事件',text:'前方出现一处被元素力量侵蚀的古老遗迹，斑驳的石柱间散落着发光的碎片。猫猫们小心翼翼探索，在遗迹深处收获了不少元素碎片。'},
+  c1_b5:{title:'第 5 关',text:'主角猫猫感觉自己觉醒了能力——技能树由此开启。猫猫们也开始建立大本营，团结起来对付元素精灵。'},
+  c1_b6:{title:'第 6 关',text:'主角猫猫发现自己可以撕下魔法书的书页，做成地形卡。'},
+  c1_b7:{title:'第 7 关',text:'猫军团继续深入水大陆，水域越来越广，敌人也越来越多。'},
+  c1_ev2:{title:'随机事件',text:'猫军团在水域边行进，发现一只火系元素精灵被困在退潮后的水洼里。主角发现：在水地形中的火精灵会被削弱。干掉精灵，得到了一些元素碎片。'},
+  c1_b8:{title:'第 8 关',text:'主角发现敌人开始利用地形构筑防线，需要灵活应对。'},
+  c1_b9:{title:'第 9 关',text:'水大陆出现裂谷，地形破碎，行军路线被割裂。'},
+  c1_b10:{title:'第 10 关',text:'接近水堡垒核心，敌人重兵把守。'},
+  c1_ch2:{title:'宝箱',text:'要塞边缘的补给箱，里面装着敌人囤积的元素碎片。'},
+  c1_elite:{title:'精英关',text:'水堡垒的精英守卫登场。在水元素大陆边缘，潮汐涨落。'},
+  c1_b12:{title:'第 12 关',text:'为了击败精英，很多伙伴都不在了。主角猫猫很伤心。'},
+  c1_ch3:{title:'宝箱',text:'通向水之龙巢穴的路上，最后一个宝箱静静躺在那里。'},
+  c1_boss:{title:'Boss 关',text:'直面盘踞水堡垒的水之龙。主角猫猫发誓，要和同伴一起，夺回水大陆。'}
+};
+let storyOnDone=null;
+function showStory(key,onDone){
+  const s=STORY[key];
+  if(!s){ if(onDone)onDone(); return; }
+  document.getElementById('storyTitle').textContent=s.title;
+  document.getElementById('storyText').textContent=s.text;
+  storyOnDone=onDone;
+  document.getElementById('storyPanel').classList.add('show');
+}
+document.getElementById('storyBtn').addEventListener('click',()=>{
+  document.getElementById('storyPanel').classList.remove('show');
+  const cb=storyOnDone;storyOnDone=null;
+  if(cb)cb();
+});
+const ALL_CARDS=[
+  {id:'water',name:'生成水域',desc:'空格变水域',type:'water',color:'#8ec9f0'},
+  {id:'high',name:'生成高地',desc:'空格变高地',type:'high',color:'#d9b57c'},
+  {id:'swap',name:'交换地块',desc:'交换两格',type:'swap',color:'#c9c4b4'},
+  {id:'lava',name:'生成火焰地',desc:'空格变火焰地',type:'lava',color:'#e8a06a'},
+  {id:'grass',name:'生成草丛',desc:'空格变草丛',type:'grass',color:'#9ccc65'},
+  {id:'rift',name:'生成裂谷',desc:'空格变裂谷',type:'rift',color:'#6b6b6b'}
+];
+const AURA_CATS=[
+  {id:'fire',aura:'fire',color:'#e24b4a',price:120},
+  {id:'wind',aura:'wind',color:'#7cb342',price:120},
+  {id:'water',aura:'water',color:'#42a5f5',price:120}
+];
+const TREE_ITEMS=[
+  {id:'atk1',kind:'buff',buff:'atk',val:5,label:'攻击+5',price:40,parents:[],x:14,y:18},
+  {id:'atk2',kind:'buff',buff:'atk',val:5,label:'攻击+5',price:60,parents:['atk1'],x:14,y:32},
+  {id:'atk3',kind:'buff',buff:'atk',val:5,label:'攻击+5',price:80,parents:['atk2'],x:14,y:46},
+  {id:'atk4',kind:'buff',buff:'atk',val:10,label:'攻击+10',price:120,parents:['atk3'],x:14,y:60},
+  {id:'atk5',kind:'buff',buff:'atk',val:10,label:'攻击+10',price:160,parents:['atk4'],x:14,y:74},
+  {id:'atk6',kind:'buff',buff:'atk',val:15,label:'攻击+15',price:240,parents:['atk5'],x:14,y:88},
+  {id:'hp1',kind:'buff',buff:'hp',val:5,label:'生命+5',price:40,parents:[],x:32,y:18},
+  {id:'hp2',kind:'buff',buff:'hp',val:5,label:'生命+5',price:60,parents:['hp1'],x:32,y:32},
+  {id:'hp3',kind:'buff',buff:'hp',val:5,label:'生命+5',price:80,parents:['hp2'],x:32,y:46},
+  {id:'hp4',kind:'buff',buff:'hp',val:10,label:'生命+10',price:120,parents:['hp3'],x:32,y:60},
+  {id:'hp5',kind:'buff',buff:'hp',val:10,label:'生命+10',price:160,parents:['hp4'],x:32,y:74},
+  {id:'hp6',kind:'buff',buff:'hp',val:15,label:'生命+15',price:240,parents:['hp5'],x:32,y:88},
+  {id:'spd1',kind:'buff',buff:'speed',val:2,label:'攻速+2',price:40,parents:[],x:50,y:22},
+  {id:'spd2',kind:'buff',buff:'speed',val:2,label:'攻速+2',price:60,parents:['spd1'],x:50,y:40},
+  {id:'spd3',kind:'buff',buff:'speed',val:3,label:'攻速+3',price:80,parents:['spd2'],x:50,y:58},
+  {id:'spd4',kind:'buff',buff:'speed',val:3,label:'攻速+3',price:120,parents:['spd3'],x:50,y:76},
+  {id:'spd5',kind:'buff',buff:'speed',val:5,label:'攻速+5',price:160,parents:['spd4'],x:50,y:92},
+  {id:'cardUse1',kind:'carduse',label:'卡次数+1',price:160,parents:[],x:68,y:14},
+  {id:'cardUse2',kind:'carduse',label:'卡次数+1',price:240,parents:['cardUse1'],x:68,y:28},
+  {id:'cardSwap',kind:'card',card:'swap',label:'交换卡',price:100,parents:['cardUse2'],x:68,y:44},
+  {id:'cardWater',kind:'card',card:'water',label:'水域卡',price:100,parents:['cardSwap'],x:68,y:58},
+  {id:'cardHigh',kind:'card',card:'high',label:'高地卡',price:100,parents:['cardWater'],x:68,y:72},
+  {id:'cardLava',kind:'card',card:'lava',label:'火焰地卡',price:100,parents:['cardHigh'],x:68,y:82},
+  {id:'cardGrass',kind:'card',card:'grass',label:'草丛卡',price:100,parents:['cardLava'],x:68,y:92},
+  {id:'eliteWind',kind:'elite',elite:'wind',label:'风精英猫',price:200,parents:[],x:86,y:26},
+  {id:'eliteFire',kind:'elite',elite:'fire',label:'火精英猫',price:200,parents:['eliteWind'],x:86,y:52},
+  {id:'eliteWater',kind:'elite',elite:'water',label:'水精英猫',price:200,parents:['eliteFire'],x:86,y:78}
+];
+const BOSSES={fire:{el:'fire',hp:360,atk:50,move:2},wind:{el:'wind',hp:280,atk:60,move:4},water:{el:'water',hp:300,atk:40,move:2}};
+// ===== 六边形大陆地图（水大陆，第1章）=====
+const MAP_COLS=16, MAP_ROWS=10;
+const MAP_DATA={"cols":16,"rows":10,"cells":[{"col":6,"row":1,"terrain":"water","node":"battle","num":2},{"col":7,"row":1,"terrain":"water","node":"battle","num":3},{"col":7,"row":2,"terrain":"water","node":"battle","num":4},{"col":8,"row":2,"terrain":"water","node":"chest"},{"col":9,"row":2,"terrain":"water","node":"battle","num":6},{"col":10,"row":2,"terrain":"water","node":"event"},{"col":11,"row":2,"terrain":"water","node":"battle","num":9},{"col":9,"row":1,"terrain":"water","node":"battle","num":7},{"col":10,"row":1,"terrain":"water","node":"battle","num":8},{"col":7,"row":3,"terrain":"water","node":"event"},{"col":8,"row":3,"terrain":"water","node":"battle","num":5},{"col":9,"row":3,"terrain":"water","node":"boss"},{"col":10,"row":3,"terrain":"water","node":"chest"},{"col":11,"row":3,"terrain":"water","node":"battle","num":10},{"col":10,"row":4,"terrain":"water","node":"chest"},{"col":11,"row":4,"terrain":"water","node":"battle","num":12},{"col":12,"row":4,"terrain":"water","node":"battle","num":11},{"col":9,"row":4,"terrain":"wind"},{"col":13,"row":4,"terrain":"wind"},{"col":9,"row":5,"terrain":"wind"},{"col":10,"row":5,"terrain":"wind"},{"col":11,"row":5,"terrain":"wind"},{"col":12,"row":5,"terrain":"wind"},{"col":13,"row":5,"terrain":"wind"},{"col":8,"row":6,"terrain":"wind"},{"col":9,"row":6,"terrain":"wind"},{"col":10,"row":6,"terrain":"wind"},{"col":11,"row":6,"terrain":"wind"},{"col":12,"row":6,"terrain":"wind"},{"col":8,"row":7,"terrain":"wind"},{"col":9,"row":7,"terrain":"wind"},{"col":10,"row":7,"terrain":"wind"},{"col":11,"row":7,"terrain":"wind"},{"col":8,"row":5,"terrain":"fire"},{"col":7,"row":5,"terrain":"fire"},{"col":7,"row":6,"terrain":"fire"},{"col":7,"row":7,"terrain":"fire"},{"col":6,"row":7,"terrain":"fire"},{"col":6,"row":6,"terrain":"fire"},{"col":6,"row":5,"terrain":"fire"},{"col":5,"row":5,"terrain":"fire"},{"col":7,"row":4,"terrain":"fire"},{"col":6,"row":4,"terrain":"fire"},{"col":5,"row":4,"terrain":"fire"},{"col":6,"row":3,"terrain":"fire"},{"col":5,"row":3,"terrain":"fire"},{"col":4,"row":3,"terrain":"fire"},{"col":6,"row":2,"terrain":"water","node":"battle","num":13},{"col":5,"row":2,"terrain":"fire"},{"col":5,"row":6,"terrain":"fire"},{"col":5,"row":1,"terrain":null,"node":"start"},{"col":4,"row":4,"terrain":"fire"},{"col":9,"row":8,"terrain":"wind"},{"col":10,"row":8,"terrain":"wind"},{"col":8,"row":8,"terrain":"fire"},{"col":5,"row":7,"terrain":"fire"},{"col":8,"row":4,"terrain":"rift","node":null}],"edges":[{"from":[6,2],"to":[6,1]},{"from":[6,1],"to":[7,1]},{"from":[7,1],"to":[7,2]},{"from":[7,2],"to":[8,2]},{"from":[7,2],"to":[7,3]},{"from":[8,2],"to":[8,3]},{"from":[7,3],"to":[8,3]},{"from":[8,3],"to":[9,2]},{"from":[9,2],"to":[9,1]},{"from":[9,2],"to":[10,2]},{"from":[9,1],"to":[10,1]},{"from":[10,2],"to":[10,1]},{"from":[10,1],"to":[11,2]},{"from":[11,2],"to":[11,3]},{"from":[11,2],"to":[10,3]},{"from":[11,3],"to":[12,4]},{"from":[10,3],"to":[11,4]},{"from":[11,3],"to":[11,4]},{"from":[12,4],"to":[11,4]},{"from":[11,4],"to":[10,4]},{"from":[10,4],"to":[9,3]},{"from":[9,3],"to":[9,4]}]};
+const MAP_TERRAIN={};
+const MAP_NODES={};
+const NUM_TO_LEVEL={1:'b1',2:'b2',3:'b3',4:'b4',5:'b5',6:'b6',7:'b7',8:'b8',9:'b9',10:'b10',11:'elite',12:'b12'};
+const SPECIAL_ID={'8,2':'ch1','10,3':'ch2','10,4':'ch3','7,3':'ev1','10,2':'ev2'};
+(function(){
+  for(const cell of MAP_DATA.cells){
+    const k=cell.col+','+cell.row;
+    if(cell.terrain) MAP_TERRAIN[k]=cell.terrain;
+    if(cell.node){
+      let type=cell.node, num=cell.num;
+      if(type==='battle'&&num===13) num=1;
+      if(type==='battle'&&num===11) type='elite';
+      let levelKey=null, id=null;
+      if(type==='battle'){ levelKey=NUM_TO_LEVEL[num]; id='c1_'+levelKey; }
+      else if(type==='elite'){ levelKey='elite'; id='c1_elite'; }
+      else if(type==='boss'){ levelKey='boss'; id='c1_boss'; }
+      else if(type==='chest'||type==='event'){ id='c1_'+(SPECIAL_ID[k]||type); }
+      else if(type==='start'){ id='c1_start'; }
+      MAP_NODES[k]={id:id,type:type,levelKey:levelKey,num:num};
+      if(type==='boss') MAP_NODES[k].boss=BOSSES.water;
+    }
+  }
+  MAP_NODES['8,4']={id:'c1_end',type:'end',levelKey:null,num:null};
+})();
+const MAP_EDGES=MAP_DATA.edges.map(e=>({from:[e.from[0],e.from[1]],to:[e.to[0],e.to[1]]}));
+MAP_EDGES.push({from:[5,1],to:[6,2]});
+const CHAPTERS=[{id:1,el:'water',bg:'#dfeaf5',nodes:Object.values(MAP_NODES).filter(n=>n.type==='battle'||n.type==='elite'||n.type==='boss')}];
+const PRE={
+  b1:[],b2:['b1'],b3:['b2'],b4:['b3'],
+  ch1:['b4'],ev1:['b4'],
+  b5:['ch1','ev1'],
+  b6:['b5'],
+  b7:['b6'],ev2:['b6'],
+  b8:['b7','ev2'],
+  b9:['b8'],
+  b10:['b9'],ch2:['b9'],
+  elite:['b10'],
+  b12:['b10','ch2'],
+  ch3:['b12'],
+  boss:['ch3']
+};
+const BRANCH_GROUPS=[
+  ['ch1','ev1'],
+  ['b7','ev2'],
+  ['b10','ch2']
+];
+
+let save={coins:0,unlocks:{cards:['rift'],auraCats:[],tree:[]},codex:{playerCats:[],enemyCats:[],bosses:[]},progress:{chapter:1,highestNode:'',introDone:false},buffs:{atk:0,hp:0,speed:0}};
+let currentScreen='home';
+let currentNode=null;
+let deckHand=[];
+function loadSave(){
+  try{const s=localStorage.getItem(SAVE_KEY);if(s){const o=JSON.parse(s);save=Object.assign(save,o);
+    save.unlocks=Object.assign({cards:['rift'],auraCats:[],tree:[]},o.unlocks);
+    save.codex=Object.assign({playerCats:[],enemyCats:[],bosses:[]},o.codex);
+    save.progress=Object.assign({chapter:1,highestNode:'',introDone:false},o.progress);
+    save.buffs=Object.assign({atk:0,hp:0,speed:0},o.buffs);}}catch(e){}
+}
+function persistSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+function showScreen(s){
+  currentScreen=s;
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  const map={home:'homeScreen',expedition:'expeditionScreen',tree:'treeScreen',codex:'codexScreen',deck:'deckScreen',result:'resultScreen',battle:'battleScreen'};
+  document.getElementById(map[s]).classList.add('active');
+  if(s==='home')renderHome();
+  if(s==='expedition')renderMap();
+  if(s==='tree')renderTree();
+  if(s==='codex')renderCodex();
+  if(s==='deck')renderDeck();
+  if(s==='result')renderResult();
+}
+
+let COLS=10, ROWS=8;
+let CELL=64; const BELT_W=80;
+let PLAYER_BASE={c:0,r:3};
+let ENEMY_BASE={c:9,r:3};
+const LEVELS={
+  // ===== 第1章 · 水大陆（按配置表：战斗关 b1~b10、精英、b12、Boss）=====
+  b1:{cols:2,rows:1,cell:150,belt:false,terrains:[],hasCard:false,base:'weak',
+      playerUnits:[['dark',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:0,hasPlayerBase:false,
+      tip:'第1关：行动条满后，点敌方大本营攻击'},
+  b2:{cols:5,rows:3,belt:false,terrains:[],hasCard:false,base:'weak',
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:0,hasPlayerBase:false,
+      tip:'第2关：点猫 → 点绿格走位，接近敌方大本营'},
+  b3:{cols:8,rows:6,belt:false,terrains:[],hasCard:false,teachMerge:true,base:'weak',
+      playerUnits:[['fire',1],['wind',1],['water',1],['fire',1],['wind',1],['water',1],['fire',1],['wind',1],['water',1],['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[['fire',1],['wind',1],['water',1]],enemyRandom:0,hasPlayerBase:false,
+      tip:'第3关：把同色同级猫移到一起碰撞合成'},
+  b4:{cols:8,rows:6,belt:false,hasCard:false,base:'weak',
+      terrains:[['water',3,2],['water',4,4],['high',4,3],['grass',5,2]],
+      playerUnits:[],playerRandom:8,
+      enemyUnits:[],enemyRandom:4,hasPlayerBase:false,
+      tip:'第4关：水猫站水域变强、火猫站水域变弱、高地减伤'},
+  b5:{cols:10,rows:8,belt:true,hasCard:false,base:'weak',
+      terrains:[['water',3,2],['water',6,5]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:3,hasPlayerBase:true,
+      tip:'第5关：守住我方大本营，传送带持续出兵'},
+  b6:{cols:10,rows:8,belt:true,hasCard:true,fixedCard:'rift',base:'weak',
+      terrains:[['water',3,2],['high',6,5]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:3,hasPlayerBase:true,
+      tip:'第6关：点「用卡」生成裂谷，改写地形'},
+  b7:{cols:10,rows:8,belt:true,hasCard:false,base:'weak',
+      terrains:[['water',3,2],['water',3,5],['water',6,2],['water',6,5],['water',4,4]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:4,hasPlayerBase:true,
+      tip:'第7关：水域增多，练站位与克制'},
+  b8:{cols:10,rows:8,belt:true,hasCard:false,base:'weak',
+      terrains:[['water',3,2],['high',5,3],['grass',6,5],['high',4,5]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:5,hasPlayerBase:true,
+      tip:'第8关：水域+高地+草丛混合'},
+  b9:{cols:10,rows:8,belt:true,hasCard:false,base:'mid',
+      terrains:[['water',2,2],['rift',4,3],['rift',4,4],['high',6,5]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:5,hasPlayerBase:true,
+      tip:'第9关：裂谷不可通行，学会绕路'},
+  b10:{cols:10,rows:8,belt:true,hasCard:false,base:'mid',
+      terrains:[['water',2,2],['lava',7,2],['high',3,5],['grass',6,5],['rift',4,3],['rift',4,4]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:6,hasPlayerBase:true,
+      tip:'第10关：全地形混合'},
+  elite:{cols:10,rows:8,belt:true,hasCard:false,base:'mid',
+      terrains:[['water',3,2],['water',6,5]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:6,hasPlayerBase:true,
+      tip:'精英关：潮汐涨落，泡水不能动/攻击'},
+  b12:{cols:10,rows:8,belt:true,hasCard:false,base:'mid',
+      terrains:[['water',2,2],['high',5,3],['grass',6,5]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:7,hasPlayerBase:true,
+      tip:'第12关：多地形综合考验'},
+  boss:{cols:10,rows:8,belt:true,hasCard:false,boss:true,base:'strong',
+      terrains:[['water',2,2],['water',2,5],['lava',7,2],['lava',7,5],['high',3,1],['high',6,6],['grass',3,6],['grass',6,1],['rift',4,3],['rift',4,4],['rift',5,3],['rift',5,4]],
+      playerUnits:[['fire',1],['wind',1],['water',1]],playerRandom:0,
+      enemyUnits:[],enemyRandom:8,hasPlayerBase:true,
+      tip:'Boss关：潮汐+地形变化，摧毁大本营并击败水之龙'}
+};
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status');
+const hudEl=document.getElementById('hud');
+const overlay=document.getElementById('overlay');
+const ovmsg=document.getElementById('ovmsg');
+
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const EL={
+  fire:{name:'火',color:'#e24b4a',dark:'#8f2a2a'},
+  wind:{name:'风',color:'#7cb342',dark:'#4d7a24'},
+  water:{name:'水',color:'#42a5f5',dark:'#1d5f94'},
+  dark:{name:'主角',color:'#ffffff',dark:'#1a1a1a'}
+};
+const BEATS={fire:'wind',wind:'water',water:'fire'};
+const STATS={
+  1:{atk:20,hp:40,move:2,r:15},
+  2:{atk:30,hp:80,move:2,r:19},
+  3:{atk:50,hp:120,move:3,r:23}
+};
+const SPEED={fire:20,wind:40,water:30,dark:40};
+const ATK_COEF={fire:1.25,wind:0.8,water:1.0,dark:2.0};
+const TERRAIN={
+  water:{name:'水域',color:'#8ec9f0'},
+  lava:{name:'火焰地',color:'#e8a06a'},
+  high:{name:'高地',color:'#d9b57c'},
+  grass:{name:'草丛',color:'#9ccc65'},
+  rift:{name:'裂谷',color:'#6b6b6b'}
+};
+const BASE_WEAK={hp:100,atk:10,range:1};
+const BASE_MID={hp:130,atk:13,range:1};
+const BASE_STRONG={hp:150,atk:15,range:2};
+const CARDS=[
+  {id:'water',name:'生成水域',desc:'把一格空格变成水域'},
+  {id:'high',name:'生成高地',desc:'把一格空格变成高地'},
+  {id:'swap',name:'交换地块',desc:'交换两格（不能碰对方底线两列）'}
+];
+const MODE_NAMES=['','阵营回合','一方一步','文明六同步','行动条'];
+
+let units=[];
+let playerBelt=[], enemyBelt=[];
+let playerPool=5, enemyPool=5;
+let playerPoolTotal=5;
+let terrain={};
+let playerBaseHp=BASE_WEAK.hp, enemyBaseHp=BASE_WEAK.hp;
+let playerBaseMaxHp=BASE_WEAK.hp, enemyBaseMaxHp=BASE_WEAK.hp;
+let playerBaseAtk=BASE_WEAK.atk, enemyBaseAtk=BASE_WEAK.atk;
+let playerBaseLv=1, enemyBaseLv=1;
+let fishCount=0;
+let mode=4;
+let turn='p';
+let selected=null, deploySel=null;
+let movable=new Map(), deployable=[];
+let myCard=null, cardMode=false, swapSel=null, cardTargets=[], cardUses=0;
+let enemyCardUses=2;
+let gameOver=false, stepCount=0, turnToken=0;
+let history=[];
+let showHp=true;
+let upgradeCost=1;
+let attackMode='manual';
+let basePower='auto';
+let currentBaseTier='weak';
+let attackable=[];
+let playerBaseAtb=0, enemyBaseAtb=0;
+let baseSpeed=20;
+let enemyPaused=false;
+
+function key(c,r){return c+','+r;}
+function out(c,r){return c<0||c>=COLS||r<0||r>=ROWS;}
+function blocked(c,r){return terrain[key(c,r)]==='rift';}
+function unitAt(c,r){return units.find(u=>u.hp>0&&u.col===c&&u.row===r);}
+function isBaseAt(c,r,side){return (side==='e'&&c===ENEMY_BASE.c&&r===ENEMY_BASE.r)||(side==='p'&&currentHasPlayerBase&&c===PLAYER_BASE.c&&r===PLAYER_BASE.r);}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function rndEl(){return ['fire','wind','water'][Math.floor(Math.random()*3)];}
+
+function makeUnit(side,el,lv,col,row,elite){
+  const s=STATS[lv];
+  const atk = mode===4 ? Math.round(s.atk*(ATK_COEF[el]||1)) : s.atk;
+  const isP=side==='p';
+  const hp = s.hp + (isP?(save.buffs.hp||0):0) + (elite?1:0);
+  const atk2 = atk + (isP?(save.buffs.atk||0):0) + (elite?1:0);
+  const spd = (SPEED[el]||3) + (isP?(save.buffs.speed||0):0);
+  return {id:Math.random().toString(36).slice(2),side,element:el,level:lv,elite:elite||false,
+          hp:hp,maxHp:hp,atk:atk2,move:s.move,col,row,moved:false,pending:null,
+          speed:spd,atb:0};
+}
+function inAura(u,auraType){
+  for(const a of units){
+    if(a.side===u.side&&a.aura===auraType&&a.hp>0){
+      const d=Math.abs(a.col-u.col)+Math.abs(a.row-u.row);
+      if(d===1)return true;
+    }
+  }
+  return false;
+}
+function healAura(){
+  for(const u of units){
+    if(u.hp>0&&u.hp<u.maxHp&&inAura(u,'water'))u.hp+=1;
+  }
+}
+
+function init(m,bnode){
+  if(m!==undefined)mode=m;
+  stopAtb();
+  turnToken++;
+  const cur=bnode||null;
+  currentChapterEl = cur ? cur.chapterEl : null;
+  // 关卡配置（按节点后缀取配置，取不到用 boss）
+  const nodeSuffix=(cur&&cur.node)?cur.node.id.split('_').pop():'boss';
+  const lvl=LEVELS[nodeSuffix]||LEVELS.boss;
+  COLS=lvl.cols;ROWS=lvl.rows;
+  CELL=lvl.cell||64;
+  canvas.width=BELT_W+COLS*CELL+BELT_W;
+  canvas.height=ROWS*CELL;
+  PLAYER_BASE={c:0,r:Math.floor(ROWS/2)};
+  ENEMY_BASE={c:COLS-1,r:Math.floor(ROWS/2)};
+  currentLevelBelt=lvl.belt!==false;
+  currentBossEl=(cur&&cur.node&&cur.node.boss)?cur.chapterEl:null;
+  // 是否开放地形卡（第6关起才用卡；前几关有地形但只用于"认识地形"）
+  currentHasCards = lvl.hasCard!==undefined ? lvl.hasCard : (lvl.terrains && lvl.terrains.length>0);
+  // 是否有我方大本营（前4关无，第5关起有）
+  currentHasPlayerBase = lvl.hasPlayerBase!==false;
+  tideHigh=false;tideTimer=0;tideWater=new Set();
+  units=[];playerBelt=[];enemyBelt=[];
+  playerPool=lvl.belt===false?0:5;
+  playerPoolTotal=playerPool;
+  currentBaseTier = basePower==='auto' ? (lvl.base||'weak') : basePower;
+  const bs = currentBaseTier==='mid' ? BASE_MID : (currentBaseTier==='strong'?BASE_STRONG:BASE_WEAK);
+  playerBaseHp=bs.hp;enemyBaseHp=bs.hp;
+  playerBaseMaxHp=bs.hp;enemyBaseMaxHp=bs.hp;
+  playerBaseAtk=bs.atk;enemyBaseAtk=bs.atk;playerBaseLv=1;enemyBaseLv=1;
+  // Boss：敌方大本营强化
+  if(cur&&cur.node&&cur.node.boss){
+    enemyBaseHp=cur.node.boss.hp;enemyBaseMaxHp=cur.node.boss.hp;enemyBaseAtk=cur.node.boss.atk;
+  }
+  playerLost=false;
+  playerBaseAtb=0;enemyBaseAtb=0;
+  fishCount=0;
+  // 地形（按关卡配置）
+  terrain={};
+  for(const [t,c,r] of lvl.terrains){
+    if(!out(c,r))terrain[key(c,r)]=t;
+  }
+  // 玩家初始单位（固定 + 随机，放在左半场）
+  if(lvl.playerUnits!==undefined || lvl.playerRandom!==undefined){
+    const pList=[];
+    for(const [el,lv] of (lvl.playerUnits||[]))pList.push([el,lv]);
+    for(let i=0;i<(lvl.playerRandom||0);i++)pList.push([rndEl(),1]);
+    const maxPC=Math.max(0,Math.floor(COLS/2)-1);
+    let pi=0;
+    for(let c=0;c<=maxPC&&pi<pList.length;c++){
+      for(let r=0;r<ROWS&&pi<pList.length;r++){
+        if(isBaseAt(c,r,'p')||isBaseAt(c,r,'e')||blocked(c,r)||unitAt(c,r))continue;
+        const [el,lv]=pList[pi++];
+        units.push(makeUnit('p',el,lv,c,r));
+      }
+    }
+  }else{
+    const pEls=['wind','water','fire'];
+    const baseR=Math.floor(ROWS/2);
+    const pR=[baseR-1,baseR,baseR+1].filter(r=>r>=0&&r<ROWS);
+    for(let i=0;i<pEls.length;i++){
+      const r=pR[Math.min(i,pR.length-1)];
+      if(!out(1,r))units.push(makeUnit('p',pEls[i],1,1,r));
+    }
+  }
+  // 教程关（第1章 b1）：我方猫行动条初始满，让玩家立刻能行动
+  if(cur && cur.chapterId===1 && nodeSuffix==='b1'){
+    for(const u of units){ if(u.side==='p') u.atb=1000; }
+  }
+  // 敌人（固定 + 随机，围绕敌方大本营；旧配置走 enemies 总数逻辑）
+  if(lvl.enemyUnits!==undefined || lvl.enemyRandom!==undefined){
+    const eList=[];
+    for(const [el,lv] of (lvl.enemyUnits||[]))eList.push([el,lv]);
+    for(let i=0;i<(lvl.enemyRandom||0);i++)eList.push([enemyEl(),1]);
+    const bc=ENEMY_BASE.c, br=ENEMY_BASE.r;
+    const offs=[[-1,0],[-1,-1],[-1,1],[-2,0],[-2,-1],[-2,1],[-1,-2],[-1,2],[-3,0],[-2,-2],[-2,2],[-1,-3],[-1,3],[-3,-1],[-3,1]];
+    let ei=0;
+    for(const [dc,dr] of offs){
+      if(ei>=eList.length)break;
+      const ec=bc+dc,er=br+dr;
+      if(out(ec,er)||blocked(ec,er)||isBaseAt(ec,er,'p')||isBaseAt(ec,er,'e')||unitAt(ec,er))continue;
+      const [el,lv]=eList[ei++];
+      units.push(makeUnit('e',el,lv,ec,er));
+    }
+    let guard=0;
+    while(ei<eList.length&&guard++<200){
+      const ec=bc-1-Math.floor(Math.random()*3), er=Math.floor(Math.random()*ROWS);
+      if(out(ec,er)||blocked(ec,er)||isBaseAt(ec,er,'p')||isBaseAt(ec,er,'e')||unitAt(ec,er))continue;
+      const [el,lv]=eList[ei++];
+      units.push(makeUnit('e',el,lv,ec,er));
+    }
+    enemyPool=lvl.belt===false?0:5;
+  }else{
+    const eCount=lvl.enemies||0;
+    const initialE=Math.min(3,eCount);
+    enemyPool=Math.max(0,eCount-initialE);
+    const ePos=[[ENEMY_BASE.c-1,ENEMY_BASE.r-1],[ENEMY_BASE.c-1,ENEMY_BASE.r+1],[ENEMY_BASE.c-2,ENEMY_BASE.r]];
+    for(let i=0;i<initialE;i++){
+      const ec=ePos[i][0],er=ePos[i][1];
+      if(ec>=0&&er>=0&&er<ROWS&&!out(ec,er)&&!blocked(ec,er)&&!isBaseAt(ec,er,'p')&&!isBaseAt(ec,er,'e')){
+        units.push(makeUnit('e',enemyEl(),1,ec,er));
+      }
+    }
+  }
+  // 初始 Lv1 猫解锁图鉴
+  for(const el of ['fire','wind','water']){
+    const id=codexId('p',el,1);
+    if(!save.codex.playerCats.includes(id))save.codex.playerCats.push(id);
+  }
+  persistSave();
+  turn='p';selected=null;deploySel=null;movable=new Map();deployable=[];
+  myCard=null;cardMode=false;swapSel=null;cardTargets=[];cardUses=1+(save.unlocks.tree.includes('cardUse1')?1:0)+(save.unlocks.tree.includes('cardUse2')?1:0);enemyCardUses=2;
+  gameOver=false;stepCount=0;history=[];
+  overlay.classList.remove('show');
+  // 无地形的关卡：隐藏用卡按钮，避免玩家疑惑
+  document.getElementById('useCard').style.display = currentHasCards ? '' : 'none';
+  updateCardBtn();
+  updateRedeemBtn();updateUpgradeBtn();
+  updateGmBtn();
+  document.getElementById('endTurn').disabled=(mode===4);
+  setStatus(lvl.tip);
+  render();
+  if(mode===4)startAtb();
+  // 教程关（b1~b6）弹引导并暂停敌人；正常关不弹引导、敌人正常行动
+  enemyPaused=false;
+  const isFirst = (cur && cur.chapterId===1 && nodeSuffix==='b1');
+  if(['b1','b2','b3','b4','b5','b6'].includes(nodeSuffix)){
+    showGuideFor(lvl,isFirst);
+  }
+}
+let currentChapterEl=null;
+let currentLevelBelt=true;
+let currentBossEl=null;
+let currentHasCards=true;
+let currentHasPlayerBase=true;
+let tideHigh=false, tideTimer=0, tideWater=new Set();
+function inTide(u){return tideHigh&&tideWater.has(key(u.col,u.row));}
+function enemyEl(){return currentChapterEl&&Math.random()<0.7?currentChapterEl:rndEl();}
+
+// ---- 模式4：行动条（ATB） ----
+let tickTimer=null;
+let tickCount=0;
+function startAtb(){
+  stopAtb();
+  tickCount=0;
+  tickTimer=setInterval(tickAtb, 140);
+}
+function stopAtb(){
+  if(tickTimer){clearInterval(tickTimer);tickTimer=null;}
+}
+function tickAtb(){
+  if(gameOver || mode!==4) return;
+  tickCount++;
+  if(tickCount%15===0){
+    if(currentLevelBelt&&playerPool>0&&playerBelt.length<3){playerBelt.push(makeUnit('p',rndEl(),1,-1,-1));playerPool--;}
+    if(!enemyPaused&&enemyPool>0&&enemyBelt.length<3){enemyBelt.push(makeUnit('e',enemyEl(),1,-1,-1));enemyPool--;}
+  }
+  // 敌方指挥官：定期从传送带部署 + 用卡（独立于单位行动条）
+  if(!enemyPaused && enemyBelt.length>0 && tickCount%5===0){ enemyDeploy(); }
+  if(!enemyPaused && tickCount%28===0){ enemyUseCard(); }
+  // Boss 关地形变动机制
+  if(currentBossEl){
+    tideTimer++;
+    if(currentBossEl==='water'){
+      if(tideTimer%20===0){
+        tideHigh=!tideHigh;
+        tideWater.clear();
+        if(tideHigh){
+          const mid=Math.floor(ROWS/2);
+          for(let c=0;c<COLS;c++){
+            for(const r of [mid-1,mid]){
+              if(r>=0&&r<ROWS&&!isBaseAt(c,r,'p')&&!isBaseAt(c,r,'e')&&!blocked(c,r)&&!terrain[key(c,r)])tideWater.add(key(c,r));
+            }
+          }
+        }
+      }
+    }else if(currentBossEl==='fire'){
+      if(tideTimer%25===0){
+        for(let k=0;k<3;k++){
+          const c=2+Math.floor(Math.random()*(COLS-4));
+          const r=Math.floor(Math.random()*ROWS);
+          if(!terrain[key(c,r)]&&!isBaseAt(c,r,'p')&&!isBaseAt(c,r,'e')&&!unitAt(c,r))terrain[key(c,r)]='lava';
+        }
+      }
+    }else if(currentBossEl==='wind'){
+      if(tideTimer%18===0){
+        for(const u of units){
+          if(u.hp<=0)continue;
+          const dc=Math.random()<0.5?(Math.random()<0.5?-1:1):0;
+          const dr=dc===0?(Math.random()<0.5?-1:1):0;
+          const nc=u.col+dc,nr=u.row+dr;
+          if(!out(nc,nr)&&!blocked(nc,nr)&&!unitAt(nc,nr)&&!isBaseAt(nc,nr,'p')&&!isBaseAt(nc,nr,'e')){
+            u.col=nc;u.row=nr;
+          }
+        }
+      }
+    }
+  }
+  // 行动条累积（玩家单位满条封顶 100，防止溢出导致连续行动无间隔）
+  for(const u of units){
+    if(u.hp<=0) continue;
+    if(enemyPaused && u.side==='e') continue;
+    let sp=u.speed;
+    if(inAura(u,'wind'))sp=Math.round(sp*1.25);
+    u.atb += sp;
+    if(u.side==='p' && u.atb>1000) u.atb=1000;
+  }
+  if(tickCount%10===0)healAura();
+  // 满条敌人自动行动（溢出可连续，快速单位理应多动）
+  if(!enemyPaused){
+  let acted=true, guard=0;
+  while(acted && guard<40){
+    acted=false; guard++;
+    for(const e of units.filter(u=>u.side==='e'&&u.hp>0&&u.atb>=1000)){
+      e.atb-=1000;
+      enemyActAtb(e);
+      acted=true;
+      if(gameOver){stopAtb();return;}
+      break;
+    }
+  }
+  }
+  // 自动攻击模式下，我方满条猫也自动攻击相邻敌人（与敌人对称，不用手动点移动）
+  if(attackMode==='auto'){
+    for(const p of units.filter(u=>u.side==='p'&&u.hp>0&&u.atb>=1000)){
+      const targets=getTargetsInRange(p);
+      if(targets.length){
+        p.atb-=1000;
+        const t=chooseTarget(p,targets);
+        doAttack(p,t);
+        if(checkEnd()){stopAtb();return;}
+      }
+    }
+  }
+  // 大本营行动条：按速度填充，满条攻击（攻击更直观）
+  playerBaseAtb+=baseSpeed;
+  if(!enemyPaused)enemyBaseAtb+=baseSpeed;
+  if(playerBaseAtb>=1000){
+    playerBaseAtb-=1000;
+    baseAttack('p');
+    if(gameOver){stopAtb();return;}
+  }
+  if(!enemyPaused && enemyBaseAtb>=1000){
+    enemyBaseAtb-=1000;
+    baseAttack('e');
+    if(gameOver){stopAtb();return;}
+  }
+  render();
+}
+function enemyActAtb(e){
+  if(e.hp<=0)return;
+  if(inTide(e))return;
+  // 1 攻击优先（chooseTarget 内含击杀加成+克制加成）
+  const targets=getTargetsInRange(e);
+  if(targets.length){
+    const t=chooseTarget(e,targets);
+    doAttack(e,t);
+    if(checkEnd())return;
+    return;
+  }
+  // 2 合成：相邻同元素同级 → 合体变强
+  for(const [dc,dr] of DIRS){
+    const t=unitAt(e.col+dc,e.row+dr);
+    if(t&&t.side==='e'&&t.element===e.element&&t.level===e.level&&t.level<3){
+      mergeInto(e,t);
+      setStatus(`敌人合成！Lv${t.level} ${EL[t.element].name}敌人`);
+      return;
+    }
+  }
+  // 3 移动：BFS 追击目标/大本营
+  const target=chooseEnemyTarget(e);
+  if(target){
+    const mv=bestEnemyMove(e,target);
+    if(mv){e.col=mv[0];e.row=mv[1];}
+  }
+}
+
+function setStatus(t){statusEl.textContent=t;}
+function updateGmBtn(){}
+
+// ---- 撤回 ----
+function snapshot(){
+  return JSON.stringify({
+    units:units.map(u=>({...u})),terrain:{...terrain},
+    playerBaseHp,enemyBaseHp,playerBaseMaxHp,enemyBaseMaxHp,playerBaseAtk,enemyBaseAtk,playerBaseLv,enemyBaseLv,fishCount,
+    playerBelt:playerBelt.map(u=>({...u})),enemyBelt:enemyBelt.map(u=>({...u})),
+    playerPool,enemyPool,myCard,cardUses,enemyCardUses
+  });
+}
+function restore(s){
+  const o=JSON.parse(s);
+  units=o.units;terrain=o.terrain;
+  playerBaseHp=o.playerBaseHp;enemyBaseHp=o.enemyBaseHp;
+  playerBaseMaxHp=o.playerBaseMaxHp;enemyBaseMaxHp=o.enemyBaseMaxHp;
+  playerBaseAtk=o.playerBaseAtk;enemyBaseAtk=o.enemyBaseAtk;
+  playerBaseLv=o.playerBaseLv;enemyBaseLv=o.enemyBaseLv;
+  fishCount=o.fishCount;
+  playerBelt=o.playerBelt;enemyBelt=o.enemyBelt;
+  playerPool=o.playerPool;enemyPool=o.enemyPool;myCard=o.myCard;cardUses=o.cardUses;enemyCardUses=o.enemyCardUses;
+  selected=null;deploySel=null;movable=new Map();deployable=[];cardMode=false;swapSel=null;cardTargets=[];
+  updateCardBtn();updateRedeemBtn();updateUpgradeBtn();render();
+}
+function beforeAction(){history.push(snapshot());}
+function undo(){
+  if(!history.length)return;
+  restore(history.pop());
+}
+
+function deploySpots(side){
+  const minC=side==='p'?0:COLS-3;
+  const maxC=side==='p'?2:COLS-1;
+  const spots=[];
+  for(let c=minC;c<=maxC;c++)for(let r=0;r<ROWS;r++){
+    if(blocked(c,r)||unitAt(c,r))continue;
+    if(isBaseAt(c,r,'p')||isBaseAt(c,r,'e'))continue;
+    spots.push([c,r]);
+  }
+  return spots;
+}
+
+function getMovable(u){
+  const res=new Map();
+  if(inTide(u))return res;
+  const visited=new Set([key(u.col,u.row)]);
+  let frontier=[[u.col,u.row,0]];
+  while(frontier.length){
+    const next=[];
+    for(const [c,r,d] of frontier){
+      if(d>=u.move)continue;
+      for(const [dc,dr] of DIRS){
+        const nc=c+dc,nr=r+dr;
+        if(out(nc,nr)||blocked(nc,nr))continue;
+        if(isBaseAt(nc,nr,'p')||isBaseAt(nc,nr,'e'))continue;
+        const k=key(nc,nr);
+        if(visited.has(k))continue;
+        const t=unitAt(nc,nr);
+        if(t){
+          if(t.side===u.side&&t.element===u.element&&t.level===u.level&&t.level<3){
+            res.set(k,{type:'merge',col:nc,row:nr});visited.add(k);
+          }
+          continue;
+        }
+        visited.add(k);
+        res.set(k,{type:'move',col:nc,row:nr});
+        next.push([nc,nr,d+1]);
+      }
+    }
+    frontier=next;
+  }
+  return res;
+}
+
+function getTargetsInRange(a){
+  const targets=[];
+  for(const [dc,dr] of DIRS){
+    const nc=a.col+dc,nr=a.row+dr;
+    if(out(nc,nr))continue;
+    const t=unitAt(nc,nr);
+    if(t&&t.side!==a.side)targets.push(t);
+    if(isBaseAt(nc,nr,a.side==='p'?'e':'p'))targets.push({isBase:true,side:a.side==='p'?'e':'p'});
+  }
+  return targets;
+}
+
+function getAttackTargets(u){
+  const res=[];
+  for(const [dc,dr] of DIRS){
+    const nc=u.col+dc,nr=u.row+dr;
+    if(out(nc,nr))continue;
+    const t=unitAt(nc,nr);
+    if(t&&t.side!==u.side)res.push({col:nc,row:nr,target:t});
+    else if(isBaseAt(nc,nr,u.side==='p'?'e':'p'))res.push({col:nc,row:nr,target:{isBase:true,side:u.side==='p'?'e':'p'}});
+  }
+  return res;
+}
+
+function atkMod(att){
+  const t=terrain[key(att.col,att.row)];
+  let m=1;
+  if(t==='water'&&att.element==='water')m*=1.3;
+  if(t==='water'&&att.element==='fire')m*=0.7;
+  if(t==='lava'&&att.element==='fire')m*=1.3;
+  if(t==='lava'&&att.element==='water')m*=0.7;
+  return m;
+}
+function defMod(def){
+  const t=terrain[key(def.col,def.row)];
+  if(t==='high')return 0.7;
+  if(t==='grass'&&Math.random()<0.3)return 0;
+  return 1;
+}
+function calcDamage(att,def){
+  let m=1;
+  if(BEATS[att.element]===def.element)m*=1.2;
+  else if(BEATS[def.element]===att.element)m*=0.8;
+  m*=atkMod(att);
+  m*=defMod(def);
+  let atk=att.atk;
+  if(inAura(att,'fire'))atk+=1;
+  return Math.max(1,Math.round(atk*m));
+}
+function chooseTarget(att,targets){
+  let best=targets[0],bs=-Infinity;
+  for(const t of targets){
+    let s;
+    if(t.isBase)s=att.atk;
+    else{s=calcDamage(att,t);if(s>=t.hp)s+=100;if(BEATS[att.element]===t.element)s+=30;}
+    if(s>bs){bs=s;best=t;}
+  }
+  return best;
+}
+
+function onUnitDeath(t){
+  units=units.filter(u=>u.id!==t.id);
+  const rate=t.level===1?0.5:(t.level===2?0.7:0.9);
+  if(Math.random()<rate){fishCount++;setStatus('掉了一颗魔法石！');}
+  if(t.side==='e'){
+    const id=codexId('e',t.element,t.level);
+    if(!save.codex.enemyCats.includes(id))save.codex.enemyCats.push(id);
+  }else if(t.side==='p'){
+    playerLost=true;
+  }
+  persistSave();
+  updateRedeemBtn();
+  updateUpgradeBtn();
+}
+
+function doAttack(att,t){
+  if(inTide(att))return;
+  let dmg;
+  if(t.isBase){
+    dmg=att.atk;
+    if(inAura(att,'fire'))dmg+=1;
+    if(t.side==='e')enemyBaseHp-=dmg;else playerBaseHp-=dmg;
+    setStatus(`${EL[att.element].name}${att.side==='p'?'猫':'敌人'} 攻击大本营，${dmg} 伤害`);
+  }else{
+    dmg=calcDamage(att,t);
+    t.hp-=dmg;
+    setStatus(`${EL[att.element].name}${att.side==='p'?'猫':'敌人'} 攻击 ${EL[t.element].name}${t.side==='p'?'猫':'敌人'}，${dmg} 伤害`);
+    if(t.hp<=0)onUnitDeath(t);
+  }
+}
+
+function autoAttackAll(side){
+  const attackers=units.filter(u=>u.side===side&&u.hp>0);
+  for(const a of attackers){
+    if(gameOver)break;
+    const targets=getTargetsInRange(a);
+    if(targets.length){
+      const t=chooseTarget(a,targets);
+      doAttack(a,t);
+      if(checkEnd())return;
+    }
+  }
+  baseAttack(side);
+}
+
+function baseAttack(side){
+  if(gameOver)return;
+  if(side==='p' && !currentHasPlayerBase)return; // 无我方大本营则无我方炮台
+  const bc=side==='p'?PLAYER_BASE.c:ENEMY_BASE.c, br=side==='p'?PLAYER_BASE.r:ENEMY_BASE.r;
+  const atk=side==='p'?playerBaseAtk:enemyBaseAtk;
+  const range=(currentBaseTier==='mid'?BASE_MID:(currentBaseTier==='strong'?BASE_STRONG:BASE_WEAK)).range;
+  let best=null, bd=Infinity;
+  for(const u of units){
+    if(u.side===side||u.hp<=0)continue;
+    const d=Math.abs(u.col-bc)+Math.abs(u.row-br);
+    if(d<=range&&d<bd){bd=d;best=u;}
+  }
+  if(best){
+    best.hp-=atk;
+    setStatus(`大本营炮台攻击 ${EL[best.element].name}${best.side==='p'?'猫':'敌人'}，${atk} 伤害`);
+    if(best.hp<=0)onUnitDeath(best);
+    checkEnd();
+  }
+}
+
+function autoAttackOne(u){
+  const targets=getTargetsInRange(u);
+  if(targets.length){
+    const t=chooseTarget(u,targets);
+    doAttack(u,t);
+    checkEnd();
+  }
+}
+
+function checkEnd(){
+  if(enemyBaseHp<=0){gameOver=true;stopAtb();onBattleWin();return true;}
+  if(currentHasPlayerBase && playerBaseHp<=0){gameOver=true;stopAtb();ovmsg.innerHTML='失败<br>我方大本营被摧毁';overlay.classList.add('show');render();return true;}
+  const pOnBoard=units.some(u=>u.side==='p'&&u.hp>0);
+  if(!pOnBoard && playerBelt.length===0 && playerPool===0){
+    gameOver=true;stopAtb();ovmsg.innerHTML='失败<br>兵力耗尽';overlay.classList.add('show');render();return true;
+  }
+  return false;
+}
+
+function mergeInto(mover,target){
+  target.level+=1;
+  const s=STATS[target.level];
+  const isP=target.side==='p';
+  const hp=s.hp+(isP?(save.buffs.hp||0):0);
+  const atk=(mode===4?Math.round(s.atk*(ATK_COEF[target.element]||1)):s.atk)+(isP?(save.buffs.atk||0):0);
+  target.maxHp=hp;target.hp=hp;target.atk=atk;target.move=s.move;
+  units=units.filter(u=>u.id!==mover.id);
+  const id=codexId(target.side,target.element,target.level);
+  const list=target.side==='p'?save.codex.playerCats:save.codex.enemyCats;
+  if(!list.includes(id))list.push(id);
+  persistSave();
+}
+
+function refillBelts(){
+  if(stepCount%2===0){
+    if(currentLevelBelt&&playerPool>0&&playerBelt.length<3){playerBelt.push(makeUnit('p',rndEl(),1,-1,-1));playerPool--;}
+    if(enemyPool>0&&enemyBelt.length<3){enemyBelt.push(makeUnit('e',enemyEl(),1,-1,-1));enemyPool--;}
+  }
+}
+
+// ---- 玩家动作后的流转（按模式） ----
+function afterPlayerAction(actedUnit){
+  if(mode===1){
+    render();
+  }else if(mode===2){
+    if(attackMode==='auto'&&actedUnit&&actedUnit.hp>0)autoAttackOne(actedUnit);
+    render();
+    enemyStep();
+  }else{
+    render();
+  }
+}
+
+function endTurn(){
+  if(mode===4||gameOver||turn!=='p')return;
+  selected=null;deploySel=null;movable=new Map();deployable=[];cardMode=false;swapSel=null;cardTargets=[];
+  if(mode===3){
+    setStatus('双方同时结算…');
+    render();
+    resolveSync();
+    return;
+  }
+  if(attackMode==='auto'){
+    setStatus('我方自动攻击…');
+    render();
+    autoAttackAll('p');
+    if(gameOver)return;
+  }else{
+    setStatus('我方大本营炮台攻击…');
+    baseAttack('p');
+    if(gameOver)return;
+  }
+  turn='e';stepCount++;refillBelts();
+  history=[];
+  setStatus('敌人回合…');
+  render();
+  enemyTurn();
+}
+
+async function enemyTurn(){
+  const token=++turnToken;
+  await sleep(350);
+  if(gameOver||token!==turnToken)return;
+  enemyAI();
+  render();
+  await sleep(300);
+  if(token!==turnToken)return;
+  autoAttackAll('e');
+  render();
+  await sleep(250);
+  if(checkEnd())return;
+  turn='p';stepCount++;refillBelts();
+  units.forEach(u=>u.moved=false);
+  history=[];
+  setStatus('你的回合 · 部署 / 走位 / 合成 / 用卡，然后点「结束回合」');
+  render();
+}
+
+// 模式2：敌人一步
+async function enemyStep(){
+  const token=++turnToken;
+  turn='e';
+  setStatus('敌人行动…');
+  render();
+  await sleep(350);
+  if(gameOver||token!==turnToken)return;
+  const acted=enemyDoOneAction();
+  if(acted&&acted.hp>0)autoAttackOne(acted);
+  render();
+  await sleep(250);
+  if(checkEnd())return;
+  turn='p';stepCount++;refillBelts();
+  units.forEach(u=>u.moved=false);
+  history=[];
+  setStatus('你的回合 · 走一步：部署 / 走位 / 合成 / 用卡');
+  render();
+}
+
+// 模式3：同步结算
+async function resolveSync(){
+  const token=++turnToken;
+  await sleep(300);
+  if(gameOver||token!==turnToken)return;
+  // 敌人：部署 + 用卡 + 下移动指令
+  enemyDeploy();
+  enemyUseCard();
+  for(const e of units.filter(u=>u.side==='e'&&u.hp>0)){
+    if(e.pending)continue;
+    e.pending=enemyDecideMove(e);
+  }
+  // 收集所有移动
+  const movers=units.filter(u=>u.hp>0&&u.pending);
+  const dest=new Map();
+  for(const u of movers){
+    const [c,r]=u.pending;
+    const k=key(c,r);
+    if(!dest.has(k))dest.set(k,[]);
+    dest.get(k).push(u);
+  }
+  // 逐个格子结算：单人移动，多人 PVP
+  for(const [k,arr] of dest){
+    const [c,r]=k.split(',').map(Number);
+    const occ=unitAt(c,r);
+    if(occ&&occ.side!==arr[0].side){
+      // 与占位敌人 PVP
+      pvp(arr[0],occ,c,r);
+    }else if(arr.length>=2){
+      pvp(arr[0],arr[1],c,r);
+    }else{
+      arr[0].col=c;arr[0].row=r;
+    }
+  }
+  units.forEach(u=>u.pending=null);
+  render();
+  await sleep(300);
+  if(token!==turnToken)return;
+  autoAttackAll('p');
+  autoAttackAll('e');
+  render();
+  await sleep(250);
+  if(checkEnd())return;
+  turn='p';stepCount++;refillBelts();
+  units.forEach(u=>u.moved=false);
+  history=[];
+  setStatus('你的回合 · 给单位下指令（点单位→点目标格），然后点「结束回合」');
+  render();
+}
+
+function pvp(a,b,c,r){
+  let guard=0;
+  while(a.hp>0&&b.hp>0&&guard<30){
+    b.hp-=a.atk;
+    if(b.hp<=0)break;
+    a.hp-=b.atk;
+    guard++;
+  }
+  if(a.hp>0){a.col=c;a.row=r;if(b.hp<=0)onUnitDeath(b);}
+  else{if(b.hp>0){b.col=c;b.row=r;}if(b.hp<=0)onUnitDeath(b);onUnitDeath(a);}
+  setStatus('同格遭遇！双方混战，一方倒下');
+}
+
+// ---- 敌人 AI ----
+function enemyDeploy(){
+  if(enemyPaused)return null;
+  if(enemyBelt.length>0){
+    const spots=deploySpots('e');
+    if(spots.length){
+      const u=enemyBelt.shift();
+      let best=spots[0],bd=Infinity;
+      for(const [c,r] of spots){
+        let d=9999;
+        for(const p of units)if(p.side==='p'&&p.hp>0)d=Math.min(d,Math.abs(c-p.col)+Math.abs(r-p.row));
+        if(d<bd){bd=d;best=[c,r];}
+      }
+      u.col=best[0];u.row=best[1];units.push(u);
+      return u;
+    }
+  }
+  return null;
+}
+
+function enemyAI(){
+  if(enemyPaused)return;
+  if(enemyDeploy())return;
+  const enemies=units.filter(u=>u.side==='e'&&u.hp>0);
+  for(const e of enemies){
+    for(const [dc,dr] of DIRS){
+      const t=unitAt(e.col+dc,e.row+dr);
+      if(t&&t.side==='e'&&t.element===e.element&&t.level===e.level&&t.level<3){mergeInto(e,t);return;}
+    }
+  }
+  if(enemyUseCard())return;
+  for(const e of enemies){
+    const target=chooseEnemyTarget(e);
+    if(!target)break;
+    const mv=bestEnemyMove(e,target);
+    if(mv){e.col=mv[0];e.row=mv[1];return;}
+  }
+}
+
+function enemyDoOneAction(){
+  if(enemyPaused)return null;
+  const d=enemyDeploy();if(d)return d;
+  const enemies=units.filter(u=>u.side==='e'&&u.hp>0);
+  for(const e of enemies){
+    for(const [dc,dr] of DIRS){
+      const t=unitAt(e.col+dc,e.row+dr);
+      if(t&&t.side==='e'&&t.element===e.element&&t.level===e.level&&t.level<3){mergeInto(e,t);return t;}
+    }
+  }
+  if(enemyUseCard())return null;
+  for(const e of enemies){
+    const target=chooseEnemyTarget(e);
+    if(!target)break;
+    const mv=bestEnemyMove(e,target);
+    if(mv){e.col=mv[0];e.row=mv[1];return e;}
+  }
+  return null;
+}
+
+function enemyUseCard(){
+  if(!currentHasCards)return false; // 未引入地形的关卡，敌人也不用卡
+  if(enemyCardUses<=0)return false;
+  if(Math.random()>0.4)return false;
+  const targets=units.filter(u=>u.side==='p'&&u.hp>0);
+  if(!targets.length)return false;
+  const p=targets[Math.floor(Math.random()*targets.length)];
+  const spots=[];
+  for(const [dc,dr] of DIRS){
+    const nc=p.col+dc,nr=p.row+dr;
+    if(out(nc,nr)||blocked(nc,nr))continue;
+    if(terrain[key(nc,nr)]||unitAt(nc,nr))continue;
+    if(isBaseAt(nc,nr,'p')||isBaseAt(nc,nr,'e'))continue;
+    spots.push([nc,nr]);
+  }
+  if(!spots.length)return false;
+  const [c,r]=spots[Math.floor(Math.random()*spots.length)];
+  terrain[key(c,r)]='water';
+  enemyCardUses--;
+  setStatus('敌人使用了「生成水域」！');
+  return true;
+}
+
+function enemyDecideMove(e){
+  const target=chooseEnemyTarget(e);
+  if(!target)return null;
+  const mv=bestEnemyMove(e,target);
+  return mv;
+}
+
+function chooseEnemyTarget(e){
+  let best=null,bs=-Infinity;
+  for(const p of units){
+    if(p.side!=='p'||p.hp<=0)continue;
+    const dist=bfsDist(e.col,e.row,p.col,p.row);
+    if(dist===Infinity)continue;
+    let s=-dist;
+    if(BEATS[e.element]===p.element)s+=20;
+    if(s>bs){bs=s;best=p;}
+  }
+  if(!best){
+    const db=bfsDist(e.col,e.row,0,3);
+    if(db!==Infinity)best={col:0,row:3,isBase:true};
+  }
+  return best;
+}
+
+function bfsDist(sc,sr,tc,tr){
+  if(sc===tc&&sr===tr)return 0;
+  const q=[[sc,sr,0]];
+  const seen=new Set([key(sc,sr)]);
+  while(q.length){
+    const [c,r,d]=q.shift();
+    for(const [dc,dr] of DIRS){
+      const nc=c+dc,nr=r+dr;
+      if(nc===tc&&nr===tr)return d+1;
+      if(out(nc,nr)||blocked(nc,nr))continue;
+      if(isBaseAt(nc,nr,'p')||isBaseAt(nc,nr,'e'))continue;
+      if(unitAt(nc,nr))continue;
+      const k=key(nc,nr);
+      if(seen.has(k))continue;
+      seen.add(k);
+      q.push([nc,nr,d+1]);
+    }
+  }
+  return Infinity;
+}
+
+function adjacent(c1,r1,c2,r2){return Math.abs(c1-c2)+Math.abs(r1-r2)===1;}
+
+function bestEnemyMove(e,target,players){
+  players=players||units.filter(u=>u.side==='p'&&u.hp>0);
+  const opts=[];
+  for(const [dc,dr] of DIRS){
+    const nc=e.col+dc,nr=e.row+dr;
+    if(out(nc,nr)||blocked(nc,nr))continue;
+    if(isBaseAt(nc,nr,'p')||isBaseAt(nc,nr,'e'))continue;
+    if(unitAt(nc,nr))continue;
+    const dist=bfsDist(nc,nr,target.col,target.row);
+    let s=-dist;
+    for(const p of players){
+      if(adjacent(nc,nr,p.col,p.row)&&BEATS[p.element]===e.element)s-=8;
+    }
+    for(const [dc2,dr2] of DIRS){
+      const t2=unitAt(nc+dc2,nr+dr2);
+      if(t2&&t2.side==='e'&&t2.element===e.element&&t2.level===e.level&&t2.level<3)s+=6;
+    }
+    opts.push([nc,nr,s]);
+  }
+  if(!opts.length)return null;
+  opts.sort((a,b)=>b[2]-a[2]);
+  const best=opts.filter(o=>o[2]===opts[0][2]);
+  return best[Math.floor(Math.random()*best.length)];
+}
+
+// ---- 卡系统 ----
+function showCardPick(){
+  const opts=document.getElementById('cardOptions');
+  opts.innerHTML='';
+  for(const c of CARDS){
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML='<div class="cn">'+c.name+'</div><div class="cd">'+c.desc+'</div>';
+    d.onclick=function(){chooseCard(c.id);};
+    opts.appendChild(d);
+  }
+  document.getElementById('cardPick').classList.add('show');
+}
+function chooseCard(id){
+  myCard=id;cardUses=3;
+  document.getElementById('cardPick').classList.remove('show');
+  updateCardBtn();
+  showGuideFor(LEVELS.boss,false);
+}
+// 引导：按关卡展示；第1关教攻击大本营，无传送带关讲走位/攻击，有卡关才讲用卡
+function showGuideFor(lvl,isFirst){
+  const gm=document.getElementById('guideMsg');
+  const ttl=document.getElementById('guideTitle');
+  if(mode===4){
+    if(isFirst){
+      ttl.textContent='第1关 · 攻击大本营';
+      gm.innerHTML='<span class="handicon" style="font-size:34px;">👆</span><br>点你的猫 → 点敌方大本营<br>行动条满就能出手，摧毁它！';
+    }else if(lvl.teachMerge){
+      ttl.textContent='第3关 · 合成';
+      gm.innerHTML='把两只同色同大小的猫<br>移到一起碰撞 → 合成变强<br>（相邻同色同级即可合成）';
+    }else if(!currentLevelBelt && !currentHasCards){
+      ttl.textContent='操作提示';
+      gm.innerHTML='点你的猫 → 点绿格走位<br>靠近敌人 / 大本营 → 点红格攻击<br>推倒敌方大本营获胜';
+    }else if(currentHasCards){
+      ttl.textContent='操作提示';
+      gm.innerHTML='部署 / 走位 / 合成 / 用卡<br>点脚下金色圈的猫行动<br>推倒敌方大本营获胜';
+    }else{
+      ttl.textContent='操作提示';
+      gm.innerHTML='点传送带猫 → 部署到绿格<br>点猫 → 走绿格 / 点红格攻击<br>推倒敌方大本营获胜';
+    }
+  }else{
+    if(isFirst){
+      ttl.textContent='第1关 · 攻击大本营';
+      gm.innerHTML='<span class="handicon" style="font-size:34px;">👆</span><br>点你的猫 → 点敌方大本营攻击';
+    }else{
+      ttl.textContent='玩法引导';
+      gm.innerHTML='每回合：'+(currentLevelBelt?'部署猫 / ':'')+'走位 / 合成'+(currentHasCards?' / 用卡':'')+'<br>操作完点「结束回合」<br>双方单位会自动攻击';
+    }
+  }
+  enemyPaused=true;
+  document.getElementById('guide').classList.add('show');
+}
+function updateCardBtn(){
+  const btn=document.getElementById('useCard');
+  btn.textContent='用卡（剩'+cardUses+'次）';
+  btn.disabled=cardUses<=0;
+}
+function startUseCard(){
+  if(turn!=='p'||gameOver||cardUses<=0)return;
+  if(cardMode){cardMode=false;swapSel=null;cardTargets=[];setStatus('取消用卡');render();return;}
+  showCardHand();
+}
+function showCardHand(){
+  if(deckHand.length===0)return;
+  if(deckHand.length===1){setCardAndStart(deckHand[0]);return;}
+  const opts=document.getElementById('cardHandOptions');
+  opts.innerHTML='';
+  for(const id of deckHand){
+    const c=ALL_CARDS.find(x=>x.id===id);
+    if(!c)continue;
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML='<div style="width:40px;height:40px;border-radius:8px;background:'+c.color+';margin:0 auto 6px"></div><div class="cn">'+c.name+'</div>';
+    d.onclick=function(){document.getElementById('cardHandPick').classList.remove('show');setCardAndStart(id);};
+    opts.appendChild(d);
+  }
+  document.getElementById('cardHandPick').classList.add('show');
+}
+function setCardAndStart(id){
+  myCard=id;
+  cardMode=true;swapSel=null;
+  selected=null;deploySel=null;movable=new Map();deployable=[];
+  if(myCard==='swap'){cardTargets=swapCells();setStatus('交换地块：点第一格');}
+  else{cardTargets=emptyCells();setStatus('点一个空格生成地形');}
+  render();
+}
+function swapCells(){
+  const a=[];
+  for(let c=0;c<=7;c++)for(let r=0;r<ROWS;r++){
+    if(!isBaseAt(c,r,'p')&&!isBaseAt(c,r,'e'))a.push([c,r]);
+  }
+  return a;
+}
+function emptyCells(){
+  const a=[];
+  for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
+    if(!terrain[key(c,r)]&&!unitAt(c,r)&&!isBaseAt(c,r,'p')&&!isBaseAt(c,r,'e'))a.push([c,r]);
+  }
+  return a;
+}
+function doSwap(c1,r1,c2,r2){
+  if(isBaseAt(c1,r1,'p')||isBaseAt(c1,r1,'e')||isBaseAt(c2,r2,'p')||isBaseAt(c2,r2,'e'))return;
+  const t1=terrain[key(c1,r1)],t2=terrain[key(c2,r2)];
+  if(t1)terrain[key(c2,r2)]=t1;else delete terrain[key(c2,r2)];
+  if(t2)terrain[key(c1,r1)]=t2;else delete terrain[key(c1,r1)];
+  const u1=unitAt(c1,r1),u2=unitAt(c2,r2);
+  if(u1){u1.col=c2;u1.row=r2;}
+  if(u2){u2.col=c1;u2.row=r1;}
+}
+
+// ---- 鱼换猫 ----
+function updateRedeemBtn(){
+  const btn=document.getElementById('redeem');
+  btn.textContent='兑换魔法石换猫（'+fishCount+'/2）';
+  btn.disabled=fishCount<2;
+}
+function updateUpgradeBtn(){
+  const btn=document.getElementById('upgrade');
+  if(!btn)return;
+  btn.textContent='升级大本营（'+upgradeCost+'魔法石，Lv'+playerBaseLv+'）';
+  btn.disabled=fishCount<upgradeCost;
+}
+function upgradeBase(){
+  if(fishCount<upgradeCost||gameOver||turn!=='p')return;
+  fishCount-=upgradeCost;
+  playerBaseLv++;
+  playerBaseMaxHp+=40;
+  playerBaseHp+=40;
+  playerBaseAtk+=10;
+  updateRedeemBtn();updateUpgradeBtn();
+  setStatus('大本营升级！血量+40，攻击+10');
+  render();
+}
+function showFishPick(){
+  const opts=document.getElementById('fishOptions');
+  opts.innerHTML='';
+  for(const el of ['fire','wind','water']){
+    const d=document.createElement('div');
+    d.className='fish';d.style.background=EL[el].color;d.textContent=EL[el].name+'猫';
+    d.onclick=function(){chooseFish(el,false);};
+    opts.appendChild(d);
+  }
+  for(const a of AURA_CATS){
+    if(!save.unlocks.auraCats.includes(a.id))continue;
+    const d=document.createElement('div');
+    d.className='fish';d.style.background=a.color;
+    d.style.boxShadow='0 0 0 3px rgba(255,255,255,.5),0 0 0 6px rgba(0,0,0,.08)';
+    d.textContent=EL[a.id].name+'精英';
+    d.onclick=function(){chooseFish(a.id,true);};
+    opts.appendChild(d);
+  }
+  document.getElementById('fishPick').classList.add('show');
+}
+function chooseFish(el,isElite){
+  const cost=isElite?3:2;
+  if(fishCount<cost)return;
+  fishCount-=cost;
+  const lv=isElite?2:1;
+  playerBelt.push(makeUnit('p',el,lv,-1,-1,isElite));
+  document.getElementById('fishPick').classList.remove('show');
+  updateRedeemBtn();
+  setStatus('兑换成功！');
+  render();
+}
+
+// ---- 交互 ----
+function onClickBelt(y){
+  const slot=Math.floor(y/150);
+  if(slot>=playerBelt.length){deploySel=null;render();return;}
+  deploySel=slot;
+  selected=null;movable=new Map();
+  deployable=deploySpots('p');
+  setStatus('已选传送带猫 · 点击绿格部署');
+  render();
+}
+
+function onClickBoard(c,r){
+  if(gameOver)return;
+  if(mode!==4 && turn!=='p')return;
+
+  if(cardMode){
+    if(myCard==='swap'){
+      if(!swapSel){
+        if(swapCells().some(s=>s[0]===c&&s[1]===r)){swapSel=[c,r];setStatus('交换地块：点第二格');render();}
+      }else{
+        if(swapCells().some(s=>s[0]===c&&s[1]===r)){
+          beforeAction();
+          doSwap(swapSel[0],swapSel[1],c,r);
+          swapSel=null;cardMode=false;cardTargets=[];cardUses--;myCard=null;updateCardBtn();
+          setStatus('交换完成');
+          afterPlayerAction();
+          return;
+        }
+      }
+      return;
+    }
+    if(emptyCells().some(s=>s[0]===c&&s[1]===r)){
+      beforeAction();
+      const tmap={water:'water',high:'high',lava:'lava',grass:'grass',rift:'rift'};
+      terrain[key(c,r)]=tmap[myCard]||'water';
+      cardMode=false;cardTargets=[];cardUses--;myCard=null;updateCardBtn();
+      setStatus('地形生成完成');
+      afterPlayerAction();
+    }
+    return;
+  }
+
+  if(deploySel!==null){
+    if(playerBelt[deploySel]&&deployable.some(s=>s[0]===c&&s[1]===r)){
+      beforeAction();
+      const u=playerBelt[deploySel];
+      u.col=c;u.row=r;u.moved=true;
+      units.push(u);playerBelt.splice(deploySel,1);
+      deploySel=null;deployable=[];
+      setStatus('部署成功');
+      afterPlayerAction(u);
+      return;
+    }
+    deploySel=null;deployable=[];setStatus('取消部署');render();
+    return;
+  }
+
+  const clicked=unitAt(c,r);
+  if(selected!==null){
+    const sel=units.find(u=>u.id===selected);
+    if(!sel){selected=null;movable=new Map();attackable=[];render();return;}
+    const mk=key(c,r);
+    // 手动攻击：点击相邻敌人/大本营
+    if(attackMode==='manual' && mode!==3){
+      const atk=attackable.find(a=>a.col===c&&a.row===r);
+      if(atk){
+        beforeAction();
+        doAttack(sel, atk.target);
+        if(mode===4)sel.atb-=1000; else sel.moved=true;
+        selected=null;movable=new Map();attackable=[];
+        setStatus(`${EL[sel.element].name}猫 攻击了`);
+        if(checkEnd()){render();return;}
+        afterPlayerAction(sel);
+        render();return;
+      }
+    }
+    if(movable.has(mk)){
+      const mv=movable.get(mk);
+      beforeAction();
+      if(mv.type==='merge'){
+        mergeInto(sel,clicked);
+        setStatus(`合成！Lv${clicked.level} ${EL[clicked.element].name}猫`);
+        afterPlayerAction(clicked);
+      }else if(mode===4){
+        sel.col=c;sel.row=r;sel.atb-=1000;
+        selected=null;movable=new Map();attackable=[];
+        if(attackMode==='auto')autoAttackOne(sel);
+        setStatus(`${EL[sel.element].name}猫 行动了`);
+        render();return;
+      }else{
+        if(mode===3){
+          sel.pending=[c,r];
+          sel.moved=true;
+          setStatus(`${EL[sel.element].name}猫 下达指令`);
+          afterPlayerAction(null);
+        }else{
+          sel.col=c;sel.row=r;sel.moved=true;
+          setStatus(`${EL[sel.element].name}猫 走位了`);
+          afterPlayerAction(sel);
+        }
+      }
+      selected=null;movable=new Map();
+      render();return;
+    }
+    if(clicked&&clicked.side==='p'&&(mode===4?clicked.atb>=1000:!clicked.moved)){
+      selected=clicked.id;selectUnit(clicked);render();return;
+    }
+    selected=null;movable=new Map();render();
+    return;
+  }
+  if(clicked&&clicked.side==='p'&&(mode===4?clicked.atb>=1000:!clicked.moved)){
+    selected=clicked.id;selectUnit(clicked);render();
+  }
+}
+
+function selectUnit(u){
+  const canAct = mode===4 ? (u.atb>=1000) : (!u.moved);
+  movable = canAct ? getMovable(u) : new Map();
+  attackable = (attackMode==='manual' && mode!==3 && canAct) ? getAttackTargets(u) : [];
+  if(!canAct){
+    setStatus(mode===4?'这只猫行动条还没满':'这只猫本轮已行动过');
+    return;
+  }
+  if(attackMode==='manual' && mode!==3){
+    if(movable.size===0 && attackable.length===0){ setStatus('这只猫四周堵死、无路可走也无处攻击'); }
+    else { setStatus('手动攻击：点绿格移动 / 点红格攻击（二选一）'); }
+  }else if(mode===4){
+    setStatus(movable.size===0?'这只猫四周堵死、无路可走 · 点其他满条（金色圈）的猫':'点绿格移动（移动后自动攻击）');
+  }else{
+    setStatus(mode===3?'点绿格下达移动指令 / 粉格合成':'点绿格走位 / 粉格合成');
+  }
+}
+
+canvas.addEventListener('click',(ev)=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=ev.clientX-rect.left,y=ev.clientY-rect.top;
+  if(x<BELT_W){onClickBelt(y);}
+  else if(x<BELT_W+COLS*CELL){
+    const c=Math.floor((x-BELT_W)/CELL),r=Math.floor(y/CELL);
+    if(!out(c,r))onClickBoard(c,r);
+  }
+});
+
+document.getElementById('endTurn').addEventListener('click',endTurn);
+document.getElementById('restart').addEventListener('click',()=>init(undefined,currentNode));
+document.getElementById('ovbtn').addEventListener('click',()=>init(undefined,currentNode));
+document.getElementById('useCard').addEventListener('click',startUseCard);
+document.getElementById('redeem').addEventListener('click',showFishPick);
+document.getElementById('upgrade').addEventListener('click',upgradeBase);
+document.getElementById('undo').addEventListener('click',undo);
+document.getElementById('guideBtn').addEventListener('click',()=>{
+  document.getElementById('guide').classList.remove('show');
+  enemyPaused=false;
+});
+function refreshGm(){
+  document.getElementById('gmM1').classList.toggle('on',mode===1);
+  document.getElementById('gmM2').classList.toggle('on',mode===2);
+  document.getElementById('gmM3').classList.toggle('on',mode===3);
+  document.getElementById('gmM4').classList.toggle('on',mode===4);
+  document.getElementById('gmAtkAuto').classList.toggle('on',attackMode==='auto');
+  document.getElementById('gmAtkManual').classList.toggle('on',attackMode==='manual');
+  document.getElementById('gmSpd1').classList.toggle('on',baseSpeed===10);
+  document.getElementById('gmSpd2').classList.toggle('on',baseSpeed===20);
+  document.getElementById('gmSpd3').classList.toggle('on',baseSpeed===30);
+}
+document.getElementById('gmBtn').addEventListener('click',()=>{
+  refreshGm();
+  fillJumpSel();
+  document.getElementById('gmPanel').classList.add('show');
+});
+document.getElementById('gmClose').addEventListener('click',()=>{
+  document.getElementById('gmPanel').classList.remove('show');
+});
+document.getElementById('gmM1').addEventListener('click',()=>{document.getElementById('gmPanel').classList.remove('show');mode=1;init(undefined,currentNode);});
+document.getElementById('gmM2').addEventListener('click',()=>{document.getElementById('gmPanel').classList.remove('show');mode=2;init(undefined,currentNode);});
+document.getElementById('gmM3').addEventListener('click',()=>{document.getElementById('gmPanel').classList.remove('show');mode=3;init(undefined,currentNode);});
+document.getElementById('gmM4').addEventListener('click',()=>{document.getElementById('gmPanel').classList.remove('show');mode=4;init(undefined,currentNode);});
+document.getElementById('gmAtkAuto').addEventListener('click',()=>{attackMode='auto';selected=null;movable=new Map();attackable=[];refreshGm();setStatus('已切换为自动攻击');render();});
+document.getElementById('gmAtkManual').addEventListener('click',()=>{attackMode='manual';selected=null;movable=new Map();attackable=[];refreshGm();setStatus('已切换为手动攻击 · 选中猫后点红格攻击');render();});
+document.getElementById('gmAddCoins').addEventListener('click',()=>{save.coins+=1000;persistSave();if(currentScreen==='tree')renderTree();if(currentScreen==='home')renderHome();setStatus('已加 1000 元素碎片');});
+document.getElementById('gmSpd1').addEventListener('click',()=>{baseSpeed=10;refreshGm();render();});
+document.getElementById('gmSpd2').addEventListener('click',()=>{baseSpeed=20;refreshGm();render();});
+document.getElementById('gmSpd3').addEventListener('click',()=>{baseSpeed=30;refreshGm();render();});
+document.getElementById('gmWin').addEventListener('click',()=>{document.getElementById('gmPanel').classList.remove('show');enemyBaseHp=0;checkEnd();});
+document.getElementById('gmLose').addEventListener('click',()=>{document.getElementById('gmPanel').classList.remove('show');playerBaseHp=0;checkEnd();});
+document.getElementById('gmReset').addEventListener('click',()=>{document.getElementById('gmPanel').classList.remove('show');resetSave();});
+function fillJumpSel(){
+  const sel=document.getElementById('gmJumpSel');
+  sel.innerHTML='';
+  const elName={fire:'火',wind:'风',water:'水'};
+  for(const ch of CHAPTERS){
+    for(const n of ch.nodes){
+      if(n.type==='battle'||n.type==='elite'||n.type==='boss'){
+        const o=document.createElement('option');
+        o.value=ch.id+'|'+n.id;
+        let label='第'+ch.id+'章·'+elName[ch.el]+' ';
+        if(n.type==='battle')label+='第'+nodeLabel(n)+'关';
+        else if(n.type==='elite')label+='精英关';
+        else label+='Boss关';
+        o.textContent=label;
+        sel.appendChild(o);
+      }
+    }
+  }
+}
+document.getElementById('gmJumpGo').addEventListener('click',()=>{
+  document.getElementById('gmPanel').classList.remove('show');
+  const v=document.getElementById('gmJumpSel').value;
+  if(!v)return;
+  const [chId,nodeId]=v.split('|');
+  const ch=CHAPTERS.find(c=>c.id===parseInt(chId));
+  const node=ch.nodes.find(n=>n.id===nodeId);
+  if(!node)return;
+  startBattle(ch.id,node);
+});
+function resetSave(){
+  localStorage.removeItem(SAVE_KEY);
+  save={coins:0,unlocks:{cards:['rift'],auraCats:[],tree:[]},codex:{playerCats:[],enemyCats:[],bosses:[]},progress:{chapter:1,highestNode:'',done:[],introDone:false},buffs:{atk:0,hp:0,speed:0}};
+  location.reload();
+}
+
+// ---- 渲染 ----
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // 玩家传送带
+  ctx.fillStyle='#ece9e0';ctx.fillRect(0,0,BELT_W,canvas.height);
+  ctx.fillStyle='#5f5e5a';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('我方传送带',BELT_W/2,16);
+  if(playerPoolTotal>0){
+    const arrived=playerPoolTotal-playerPool;
+    ctx.fillStyle='#2c2c2a';ctx.font='bold 12px sans-serif';
+    ctx.fillText(arrived+'/'+playerPoolTotal,BELT_W/2,33);
+    ctx.fillStyle='#5f5e5a';ctx.font='12px sans-serif';
+  }
+  for(let i=0;i<3;i++){
+    const sy=52+i*150;
+    ctx.strokeStyle='#d3d1c7';ctx.strokeRect(10,sy-32,BELT_W-20,64);
+    if(playerBelt[i]){
+      const u=playerBelt[i],rr=STATS[u.level].r;
+      ctx.beginPath();ctx.arc(BELT_W/2,sy,rr,0,Math.PI*2);
+      ctx.fillStyle=EL[u.element].color;ctx.fill();
+      ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+      if(deploySel===i){ctx.beginPath();ctx.arc(BELT_W/2,sy,rr+4,0,Math.PI*2);ctx.strokeStyle='#ef9f27';ctx.lineWidth=2.5;ctx.stroke();}
+      ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText(u.level,BELT_W/2,sy);
+    }
+  }
+  // 敌人传送带
+  const ex=BELT_W+COLS*CELL;
+  ctx.fillStyle='#f0e8e6';ctx.fillRect(ex,0,BELT_W,canvas.height);
+  ctx.fillStyle='#5f5e5a';ctx.fillText('敌方传送带',ex+BELT_W/2,16);
+  for(let i=0;i<3;i++){
+    const sy=52+i*150;
+    ctx.strokeStyle='#d3d1c7';ctx.strokeRect(ex+10,sy-32,BELT_W-20,64);
+    if(enemyBelt[i]){
+      const u=enemyBelt[i],rr=STATS[u.level].r;
+      ctx.fillStyle=EL[u.element].dark;
+      ctx.fillRect(ex+BELT_W/2-rr,sy-rr,rr*2,rr*2);
+      ctx.lineWidth=2;ctx.strokeStyle='#d32f2f';ctx.strokeRect(ex+BELT_W/2-rr,sy-rr,rr*2,rr*2);
+      ctx.fillStyle='#fff';ctx.fillText(u.level,ex+BELT_W/2,sy);
+    }
+  }
+  // 棋盘 + 地形
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const x=BELT_W+c*CELL,y=r*CELL;
+    const t=terrain[key(c,r)];
+    ctx.fillStyle=t?TERRAIN[t].color:'#fbfaf6';
+    ctx.fillRect(x,y,CELL,CELL);
+    ctx.strokeStyle='#e2dfd5';ctx.strokeRect(x+.5,y+.5,CELL-1,CELL-1);
+  }
+  if(tideHigh){
+    for(const k of tideWater){
+      const cc=+k.split(',')[0],cr=+k.split(',')[1];
+      ctx.fillStyle='rgba(66,165,245,0.55)';
+      ctx.fillRect(BELT_W+cc*CELL,cr*CELL,CELL,CELL);
+    }
+  }
+  if(currentHasPlayerBase)drawBase(PLAYER_BASE.c,PLAYER_BASE.r,'#f7f7f7','我方',playerBaseHp,playerBaseLv);
+  drawBase(ENEMY_BASE.c,ENEMY_BASE.r,'#2c2c2a','敌方',enemyBaseHp,enemyBaseLv);
+  for(const [c,r] of deployable){ctx.fillStyle='rgba(99,153,34,.25)';ctx.fillRect(BELT_W+c*CELL+2,r*CELL+2,CELL-4,CELL-4);}
+  if(cardMode){
+    for(const [c,r] of cardTargets){
+      const isSel=swapSel&&swapSel[0]===c&&swapSel[1]===r;
+      ctx.fillStyle=isSel?'rgba(239,159,39,.55)':'rgba(255,200,60,.32)';
+      ctx.fillRect(BELT_W+c*CELL+2,r*CELL+2,CELL-4,CELL-4);
+    }
+  }
+  for(const [k,mv] of movable){
+    const [c,r]=k.split(',').map(Number);
+    ctx.fillStyle=mv.type==='merge'?'rgba(211,83,126,.30)':'rgba(99,153,34,.25)';
+    ctx.fillRect(BELT_W+c*CELL+2,r*CELL+2,CELL-4,CELL-4);
+  }
+  if(selected!==null){
+    for(const a of attackable){
+      ctx.fillStyle='rgba(226,75,74,.38)';
+      ctx.fillRect(BELT_W+a.col*CELL+2,a.row*CELL+2,CELL-4,CELL-4);
+    }
+  }
+  // 光环猫：十字范围透明覆盖
+  for(const a of units){
+    if(a.hp<=0||!a.aura)continue;
+    const ac={fire:'rgba(224,75,74,0.22)',wind:'rgba(99,153,34,0.22)',water:'rgba(55,138,221,0.22)'}[a.aura];
+    for(const [dc,dr] of DIRS){
+      const nc=a.col+dc,nr=a.row+dr;
+      if(out(nc,nr))continue;
+      ctx.fillStyle=ac;
+      ctx.fillRect(BELT_W+nc*CELL,nr*CELL,CELL,CELL);
+    }
+  }
+  for(const u of units){
+    if(u.hp<=0)continue;
+    const x=BELT_W+u.col*CELL+CELL/2,y=u.row*CELL+CELL/2;
+    const rr=STATS[u.level].r;
+    if(u.side==='p'){
+      ctx.beginPath();ctx.arc(x,y,rr,0,Math.PI*2);
+      ctx.fillStyle=EL[u.element].color;ctx.fill();
+      ctx.lineWidth=3;ctx.strokeStyle=u.element==='dark'?'#8a8577':'#fff';ctx.stroke();
+    }else{
+      ctx.fillStyle=EL[u.element].dark;
+      ctx.fillRect(x-rr,y-rr,rr*2,rr*2);
+      ctx.lineWidth=2;ctx.strokeStyle='#d32f2f';ctx.strokeRect(x-rr,y-rr,rr*2,rr*2);
+    }
+    if(u.elite){
+      ctx.fillStyle='#EF9F27';ctx.font='bold 12px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('★',x,y-rr-3);
+    }
+    if(u.pending){
+      ctx.beginPath();ctx.arc(x,y,rr+5,0,Math.PI*2);
+      ctx.strokeStyle='#9c27b0';ctx.lineWidth=2;ctx.stroke();
+      const [pc,pr]=u.pending;
+      ctx.beginPath();
+      ctx.moveTo(x,y);ctx.lineTo(BELT_W+pc*CELL+CELL/2,pr*CELL+CELL/2);
+      ctx.strokeStyle='#9c27b0';ctx.lineWidth=1.5;ctx.stroke();
+    }
+    if(selected===u.id){
+      ctx.beginPath();ctx.arc(x,y,rr+4,0,Math.PI*2);
+      ctx.strokeStyle='#ef9f27';ctx.lineWidth=2.5;ctx.stroke();
+    }else if(mode===4 && u.side==='p' && u.atb>=1000){
+      ctx.beginPath();ctx.arc(x,y,rr+3,0,Math.PI*2);
+      ctx.strokeStyle='#ef9f27';ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(u.level,x,y);
+    const bw=rr*2,bh=4,bx=x-bw/2,by=y+rr+5;
+    if(showHp){
+      ctx.fillStyle='#2c2c2a';ctx.font='bold 10px sans-serif';
+      ctx.fillText(u.hp+'/'+u.maxHp,x,by-6);
+    }
+    ctx.fillStyle='#d3d1c7';ctx.fillRect(bx,by,bw,bh);
+    ctx.fillStyle=u.hp/u.maxHp>.5?'#639922':(u.hp/u.maxHp>.25?'#ef9f27':'#e24b4a');
+    ctx.fillRect(bx,by,bw*(u.hp/u.maxHp),bh);
+    if(mode===4){
+      const ay=by+bh+3;
+      ctx.fillStyle='#e5e2f5';ctx.fillRect(bx,ay,bw,3);
+      ctx.fillStyle='#7f77dd';ctx.fillRect(bx,ay,bw*Math.min(1,u.atb/1000),3);
+    }
+  }
+  let curCard='无';
+  if(deckHand.length>0){const cc=ALL_CARDS.find(x=>x.id===deckHand[0]);if(cc)curCard=cc.name;}
+  let hud='';
+  if(currentHasCards)hud+='地形卡：'+curCard+'（剩'+cardUses+'次） · ';
+  hud+='鱼 ×'+fishCount+' · ';
+  if(currentHasPlayerBase)hud+='我方大本营 Lv'+playerBaseLv+' 血'+playerBaseHp+'/'+playerBaseMaxHp+' · ';
+  hud+='敌方大本营 Lv'+enemyBaseLv+' 血'+enemyBaseHp+'/'+enemyBaseMaxHp;
+  hudEl.textContent=hud;
+}
+
+function drawBase(c,r,color,label,hp,lv){
+  const cx=BELT_W+c*CELL+CELL/2, cy=r*CELL+CELL/2;
+  const dir = c===0?1:-1;
+  const dark = (color==='#2c2c2a');
+  // 炮管（指向敌人方向）
+  ctx.fillStyle=dark?'#5a5a5a':'#3a3a3a';
+  const len=20, thick=11;
+  if(dir===1){ctx.fillRect(cx-3, cy-thick/2, len, thick);}
+  else{ctx.fillRect(cx-len+3, cy-thick/2, len, thick);}
+  // 底座圆
+  ctx.fillStyle=color;
+  ctx.beginPath();ctx.arc(cx,cy,CELL/2-6,0,Math.PI*2);ctx.fill();
+  ctx.lineWidth=1.5;ctx.strokeStyle=dark?'rgba(255,255,255,.55)':'rgba(0,0,0,.4)';ctx.stroke();
+  // 文字
+  ctx.fillStyle=dark?'#fff':'#2c2c2a';ctx.font='bold 11px sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(label+' Lv'+lv,cx,cy-8);
+  ctx.font='bold 13px sans-serif';
+  ctx.fillText(hp,cx,cy+9);
+  const atb=c===0?playerBaseAtb:enemyBaseAtb;
+  const bw=CELL-14,bh=3,bx=cx-bw/2,by=cy+CELL/2-7;
+  ctx.fillStyle='#e5e2f5';ctx.fillRect(bx,by,bw,bh);
+  ctx.fillStyle='#7f77dd';ctx.fillRect(bx,by,bw*Math.min(1,atb/1000),bh);
+}
+
+// ===== 局外系统：渲染 =====
+function renderHome(){
+  document.getElementById('homeCoins').textContent=save.coins;
+  const unlocked=mapUnlocked();
+  document.getElementById('expeditionBtn').style.display = unlocked ? '' : 'none';
+  document.getElementById('treeBtn').style.display = unlocked ? '' : 'none';
+  document.getElementById('codexBtn').style.display = unlocked ? '' : 'none';
+  const dots=document.getElementById('homeChapDots');
+  dots.innerHTML='';
+  const cols=['#e24b4a','#7cb342','#42a5f5'];
+  for(let i=1;i<=3;i++){
+    const d=document.createElement('span');
+    d.className='chapdot'+(save.progress.chapter>=i?' on':'');
+    if(save.progress.chapter>=i)d.style.background=cols[i-1];
+    dots.appendChild(d);
+  }
+}
+function nodeUnlocked(id){
+  save.progress.done=save.progress.done||[];
+  const m=id.match(/^c(\d+)_(.+)$/);
+  if(!m)return true;
+  const ch=parseInt(m[1]),suffix=m[2];
+  if(ch>save.progress.chapter)return false;
+  const pre=PRE[suffix]||[];
+  if(pre.length===0)return true;
+  return pre.some(s=>save.progress.done.includes('c'+ch+'_'+s));
+}
+// 判定"被跳过的岔路"：同一岔路组里，已有兄弟节点被打过，而自己没打过 → 灰色跳过
+function nodeSkipped(id){
+  save.progress.done=save.progress.done||[];
+  if(save.progress.done.includes(id))return false;
+  const m=id.match(/^c(\d+)_(.+)$/);
+  if(!m)return false;
+  const ch=m[1],suffix=m[2];
+  for(const g of BRANCH_GROUPS){
+    if(g.includes(suffix)){
+      return g.some(s=>s!==suffix && save.progress.done.includes('c'+ch+'_'+s));
+    }
+  }
+  return false;
+}
+// 节点编号：battle 关显示序号 1~13，精英/事件/宝箱/Boss 用图标
+function nodeLabel(n){
+  const m=n.id.match(/_([a-z]+)(\d*)$/);
+  if(!m)return '';
+  if(m[1]==='b')return m[2];
+  return '';
+}
+function renderMap(){
+  const wrap=document.getElementById('mapWrap');
+  wrap.innerHTML='';
+  document.getElementById('expedTitle').textContent='第 1 章 · 水大陆';
+  save.progress.done=save.progress.done||[];
+  const S=38, SQ3=Math.sqrt(3);
+  const hexXY=(c,r)=>({x:S*SQ3*(c+0.5*(r&1)),y:S*1.5*r});
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  for(let r=0;r<MAP_ROWS;r++)for(let c=0;c<MAP_COLS;c++){const p=hexXY(c,r);minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
+  const PAD=36;
+  const W=Math.ceil(maxX-minX+PAD*2+SQ3*S), H=Math.ceil(maxY-minY+PAD*2+2*S);
+  const cv=document.createElement('canvas');
+  cv.width=W; cv.height=H;
+  cv.style.cssText='max-width:100%;height:auto;display:block;margin:0 auto;cursor:pointer;';
+  wrap.appendChild(cv);
+  const g=cv.getContext('2d');
+  const ox=PAD-minX, oy=PAD-minY;
+  const px=(c,r)=>{const p=hexXY(c,r);return [p.x+ox,p.y+oy];};
+  const corners=(cx,cy)=>{const p=[];for(let i=0;i<6;i++){const a=Math.PI/180*(30+i*60);p.push([cx+S*Math.cos(a),cy+S*Math.sin(a)]);}return p;};
+  const drawHex=(cx,cy,fill,stroke)=>{const p=corners(cx,cy);g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1.5;g.stroke();}};
+  const TCOLOR={water:'#42a5f5',fire:'#e24b4a',wind:'#7cb342'};
+  // 1) 地形
+  for(let r=0;r<MAP_ROWS;r++)for(let c=0;c<MAP_COLS;c++){
+    const t=MAP_TERRAIN[c+','+r];
+    if(!t||t==='rift')continue;
+    const [x,y]=px(c,r);
+    drawHex(x,y,TCOLOR[t],'rgba(255,255,255,.55)');
+  }
+  // 2) 火/风大陆灰罩 + 问号（未解锁）
+  const fireCells=[],windCells=[];
+  for(const k in MAP_TERRAIN){const [c,r]=k.split(',').map(Number);if(MAP_TERRAIN[k]==='fire')fireCells.push([c,r]);else if(MAP_TERRAIN[k]==='wind')windCells.push([c,r]);}
+  const lockCover=(cells)=>{
+    g.save();
+    for(const [c,r] of cells){const [x,y]=px(c,r);const p=corners(x,y);g.beginPath();p.forEach(([xx,yy],i)=>i?g.lineTo(xx,yy):g.moveTo(xx,yy));g.closePath();}
+    g.fillStyle='rgba(190,190,190,.45)';g.fill();
+    g.restore();
+    let cx=0,cy=0;for(const [c,r] of cells){const [x,y]=px(c,r);cx+=x;cy+=y;}cx/=cells.length;cy/=cells.length;
+    g.save();g.beginPath();g.arc(cx,cy,24,0,Math.PI*2);g.fillStyle='#7a766b';g.fill();
+    g.fillStyle='#fff';g.font='bold 28px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',cx,cy+1);g.restore();
+  };
+  lockCover(fireCells);lockCover(windCells);
+  // 3) 通路箭头（→ 大实心箭头）
+  const arrow=(a,b)=>{
+    const [x1,y1]=px(a[0],a[1]), [x2,y2]=px(b[0],b[1]);
+    const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy);
+    const off=17;
+    const sx=x1+dx/d*off, sy=y1+dy/d*off, ex=x2-dx/d*(off+2), ey=y2-dy/d*(off+2);
+    g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.strokeStyle='#4a4538';g.lineWidth=2.5;g.stroke();
+    const ang=Math.atan2(ey-sy,ex-sx),L=12;
+    const tipx=ex+Math.cos(ang)*3, tipy=ey+Math.sin(ang)*3;
+    g.beginPath();g.moveTo(tipx,tipy);g.lineTo(ex-L*Math.cos(ang-0.5),ey-L*Math.sin(ang-0.5));g.lineTo(ex-L*Math.cos(ang+0.5),ey-L*Math.sin(ang+0.5));g.closePath();g.fillStyle='#4a4538';g.fill();
+  };
+  for(const e of MAP_EDGES) arrow(e.from,e.to);
+  // 4) 节点（含状态）
+  for(const k in MAP_NODES){
+    const node=MAP_NODES[k];
+    const [c,r]=k.split(',').map(Number);
+    const [x,y]=px(c,r);
+    const done=save.progress.done.includes(node.id);
+    const skipped=nodeSkipped(node.id);
+    const unlocked=nodeUnlocked(node.id);
+    const locked=!unlocked&&!done&&!skipped;
+    const current=unlocked&&!done&&!skipped;
+    g.save();g.translate(x,y);
+    g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';
+    if(node.type==='battle'){
+      g.beginPath();g.arc(0,0,14,0,Math.PI*2);
+      g.fillStyle=done?'#cfe6c4':(skipped?'#bdbdbd':'#fff');g.fill();
+      g.lineWidth=2;g.strokeStyle=skipped?'#9a9a9a':'#42a5f5';g.stroke();
+      if(done){g.strokeStyle='#4c8c3a';g.lineWidth=3;g.beginPath();g.moveTo(-5,0);g.lineTo(-1,4);g.lineTo(6,-4);g.stroke();}
+      else{g.fillStyle=skipped?'#777':'#2c2c2a';g.font='bold 11px sans-serif';g.fillText(node.num,0,1);}
+      if(current){g.beginPath();g.arc(0,0,19,0,Math.PI*2);g.strokeStyle='#ef9f27';g.lineWidth=3;g.stroke();}
+      if(locked){g.beginPath();g.arc(0,0,14,0,Math.PI*2);g.fillStyle='rgba(0,0,0,.28)';g.fill();g.fillStyle='#fff';g.font='10px sans-serif';g.fillText('\uD83D\uDD12',0,1);}
+    }else if(node.type==='elite'){
+      g.rotate(Math.PI/4);g.fillStyle=done?'#cfe6c4':(skipped?'#bdbdbd':'#EF9F27');g.fillRect(-17,-17,34,34);
+      g.lineWidth=2;g.strokeStyle='#fff';g.strokeRect(-17,-17,34,34);g.rotate(-Math.PI/4);
+      if(done){g.strokeStyle='#4c8c3a';g.lineWidth=3;g.beginPath();g.moveTo(-5,0);g.lineTo(-1,4);g.lineTo(6,-4);g.stroke();}
+      else{g.fillStyle='#fff';g.fillText('精',0,1);}
+      if(current){g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.strokeStyle='#ef9f27';g.lineWidth=3;g.stroke();}
+      if(locked){g.beginPath();g.arc(0,0,18,0,Math.PI*2);g.fillStyle='rgba(0,0,0,.28)';g.fill();g.fillStyle='#fff';g.font='11px sans-serif';g.fillText('\uD83D\uDD12',0,1);}
+    }else if(node.type==='boss'){
+      g.beginPath();g.arc(0,0,18,0,Math.PI*2);g.fillStyle=done?'#cfe6c4':'#8e2a2a';g.fill();
+      g.lineWidth=2;g.strokeStyle='#ef9f27';g.stroke();
+      g.beginPath();g.moveTo(-8,-7);g.lineTo(-14,-18);g.lineTo(-2,-11);g.moveTo(8,-7);g.lineTo(14,-18);g.lineTo(2,-11);
+      g.strokeStyle='#ef9f27';g.lineWidth=2.2;g.stroke();
+      if(done){g.strokeStyle='#4c8c3a';g.lineWidth=3;g.beginPath();g.moveTo(-5,0);g.lineTo(-1,4);g.lineTo(6,-4);g.stroke();}
+      else{g.fillStyle='#fff';g.font='bold 9px sans-serif';g.fillText('BOSS',0,3);}
+      if(current){g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.strokeStyle='#ef9f27';g.lineWidth=3;g.stroke();}
+      if(locked){g.beginPath();g.arc(0,0,18,0,Math.PI*2);g.fillStyle='rgba(0,0,0,.28)';g.fill();g.fillStyle='#fff';g.font='11px sans-serif';g.fillText('\uD83D\uDD12',0,1);}
+    }else if(node.type==='chest'){
+      g.fillStyle=done?'#cfe6c4':(skipped?'#bdbdbd':'#f5c542');g.fillRect(-14,-10,28,20);
+      g.lineWidth=2;g.strokeStyle='#fff';g.strokeRect(-14,-10,28,20);
+      g.fillStyle='#8a6a1f';g.fillRect(-14,-2,28,3);
+      if(done){g.strokeStyle='#4c8c3a';g.lineWidth=3;g.beginPath();g.moveTo(-5,0);g.lineTo(-1,4);g.lineTo(6,-4);g.stroke();}
+      if(current){g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.strokeStyle='#ef9f27';g.lineWidth=3;g.stroke();}
+      if(locked){g.beginPath();g.arc(0,0,17,0,Math.PI*2);g.fillStyle='rgba(0,0,0,.28)';g.fill();g.fillStyle='#fff';g.font='11px sans-serif';g.fillText('\uD83D\uDD12',0,1);}
+    }else if(node.type==='event'){
+      g.rotate(Math.PI/4);g.fillStyle=done?'#cfe6c4':(skipped?'#bdbdbd':'#8e6fc0');g.fillRect(-14,-14,28,28);
+      g.lineWidth=2;g.strokeStyle='#fff';g.strokeRect(-14,-14,28,28);g.rotate(-Math.PI/4);
+      if(done){g.strokeStyle='#4c8c3a';g.lineWidth=3;g.beginPath();g.moveTo(-5,0);g.lineTo(-1,4);g.lineTo(6,-4);g.stroke();}
+      else{g.fillStyle='#fff';g.fillText('?',0,1);}
+      if(current){g.beginPath();g.arc(0,0,22,0,Math.PI*2);g.strokeStyle='#ef9f27';g.lineWidth=3;g.stroke();}
+      if(locked){g.beginPath();g.arc(0,0,17,0,Math.PI*2);g.fillStyle='rgba(0,0,0,.28)';g.fill();g.fillStyle='#fff';g.font='11px sans-serif';g.fillText('\uD83D\uDD12',0,1);}
+    }else if(node.type==='start'){
+      g.beginPath();g.arc(0,0,17,0,Math.PI*2);g.fillStyle='#3aa05a';g.fill();
+      g.lineWidth=2;g.strokeStyle='#fff';g.stroke();
+      g.fillStyle='#fff';g.fillText('起',0,1);
+    }else if(node.type==='end'){
+      g.beginPath();g.arc(0,0,17,0,Math.PI*2);g.fillStyle='#ffffff';g.fill();
+      g.lineWidth=2.5;g.strokeStyle='#8e2a2a';g.stroke();
+      g.fillStyle='#8e2a2a';g.font='bold 14px sans-serif';g.fillText('?',0,1);
+    }
+    g.restore();
+  }
+  // 5) 点击
+  const pick=(ev)=>{
+    const rect=cv.getBoundingClientRect();
+    const mx=(ev.clientX-rect.left)*(W/rect.width);
+    const my=(ev.clientY-rect.top)*(H/rect.height);
+    let best=null,bd=1e9;
+    for(let r=0;r<MAP_ROWS;r++)for(let c=0;c<MAP_COLS;c++){
+      const [x,y]=px(c,r);
+      const d=(x-mx)*(x-mx)+(y-my)*(y-my);
+      if(d<bd){bd=d;best=[c,r];}
+    }
+    return best;
+  };
+  cv.addEventListener('click',ev=>{
+    const pc=pick(ev);
+    const node=MAP_NODES[pc[0]+','+pc[1]];
+    if(!node)return;
+    const done=save.progress.done.includes(node.id);
+    const skipped=nodeSkipped(node.id);
+    const unlocked=nodeUnlocked(node.id);
+    if(!unlocked||done||skipped)return;
+    if(node.type==='battle'||node.type==='elite'||node.type==='boss'){
+      showStory(node.id,()=>startBattle(1,{id:node.id,type:node.type,boss:node.boss}));
+    }else if(node.type==='chest'||node.type==='event'){
+      showStory(node.id,()=>handleSpecialNode(1,{id:node.id,type:node.type}));
+    }
+  });
+}
+function normal(mean,sd){
+  let u=0,v=0;
+  while(u===0)u=Math.random();
+  while(v===0)v=Math.random();
+  return mean + sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+function handleSpecialNode(chId,node){
+  save.progress.done=save.progress.done||[];
+  let g=0,kind='';
+  if(node.type==='chest'){
+    g=Math.max(18,Math.min(22,Math.round(normal(20,0.7))));
+    kind='宝箱';
+  }else if(node.type==='event'){
+    g=Math.max(12,Math.min(30,Math.round(normal(21,3))));
+    kind='事件';
+  }
+  save.coins+=g;
+  if(!save.progress.done.includes(node.id))save.progress.done.push(node.id);
+  persistSave();
+  document.getElementById('storyTitle').textContent=kind+'奖励';
+  document.getElementById('storyText').textContent='获得 '+g+' 元素碎片';
+  storyOnDone=()=>renderMap();
+  document.getElementById('storyPanel').classList.add('show');
+}
+function treeUnlocked(item){
+  if(item.kind==='buff'||item.kind==='carduse')return save.unlocks.tree.includes(item.id);
+  if(item.kind==='card')return save.unlocks.cards.includes(item.card);
+  if(item.kind==='elite')return save.unlocks.auraCats.includes(item.elite);
+  return false;
+}
+function renderTree(){
+  document.getElementById('treeCoins').textContent=save.coins;
+  const wrap=document.getElementById('treeWrap');
+  wrap.innerHTML='';
+  const byId={};TREE_ITEMS.forEach(n=>byId[n.id]=n);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 100 100');
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+  const dl=function(x1,y1,x2,y2,active){
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',x1);l.setAttribute('y1',y1);
+    l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+    l.setAttribute('stroke',active?'#5dc98a':'#b9b4a4');
+    l.setAttribute('stroke-width','1.6');
+    svg.appendChild(l);
+  };
+  for(const item of TREE_ITEMS){
+    if(item.parents.length===0){
+      dl(50,8,item.x,item.y,treeUnlocked(item));
+    }else{
+      for(const p of item.parents){
+        const pn=byId[p];
+        if(pn)dl(pn.x,pn.y,item.x,item.y,treeUnlocked(item)&&treeUnlocked(pn));
+      }
+    }
+  }
+  wrap.appendChild(svg);
+  const root=document.createElement('div');
+  root.style.cssText='position:absolute;left:50%;top:8%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#2c2c2a;display:flex;align-items:center;justify-content:center;color:#EF9F27;font-weight:700;font-size:15px;border:2px solid #EF9F27;';
+  root.textContent='猫';
+  wrap.appendChild(root);
+  for(const item of TREE_ITEMS){
+    const unlocked=treeUnlocked(item);
+    const parentsOk=item.parents.every(p=>{
+      const pi=byId[p];
+      return pi?treeUnlocked(pi):true;
+    });
+    const u=document.createElement('div');
+    u.className='unlock'+(unlocked?'':' locked');
+    u.style.cssText='position:absolute;left:'+item.x+'%;top:'+item.y+'%;transform:translate(-50%,-50%);padding:6px 9px;';
+    let icon='';
+    if(item.kind==='buff'){
+      const col=item.buff==='atk'?'#e24b4a':(item.buff==='hp'?'#42a5f5':'#7cb342');
+      icon='<div class="uico" style="border-radius:50%;background:'+col+';display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px">+'+item.val+'</div>';
+    }else if(item.kind==='carduse'){
+      icon='<div class="uico" style="border-radius:8px;background:#EF9F27;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px">+1</div>';
+    }else if(item.kind==='card'){
+      const c=ALL_CARDS.find(x=>x.id===item.card);
+      icon='<div class="uico" style="border-radius:8px;background:'+c.color+'"></div>';
+    }else if(item.kind==='elite'){
+      const a=AURA_CATS.find(x=>x.id===item.elite);
+      icon='<div class="uico" style="border-radius:50%;background:'+a.color+';display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px">★</div>';
+    }
+    const price=unlocked?'':'<div class="price'+(save.coins<item.price?' poor':'')+'"><span class="coin"></span>'+item.price+'</div>';
+    u.innerHTML=icon+'<div style="font-size:10px;color:#5f5e5a;text-align:center;line-height:1.1;">'+item.label+'</div>'+price;
+    if(!unlocked&&!parentsOk)u.style.opacity='.35';
+    u.onclick=function(){
+      if(unlocked||!parentsOk)return;
+      if(save.coins>=item.price){
+        save.coins-=item.price;
+        if(item.kind==='buff'){save.unlocks.tree.push(item.id);save.buffs[item.buff]+=item.val;}
+        else if(item.kind==='carduse'){save.unlocks.tree.push(item.id);}
+        else if(item.kind==='card')save.unlocks.cards.push(item.card);
+        else if(item.kind==='elite')save.unlocks.auraCats.push(item.elite);
+        persistSave();renderTree();
+      }
+    };
+    wrap.appendChild(u);
+  }
+}
+function codexId(side,el,lv){return side+'_'+el+'_'+lv;}
+function renderCodex(){
+  const cnt=save.codex.playerCats.length+save.codex.enemyCats.length+save.codex.bosses.length;
+  document.getElementById('codexCount').textContent=cnt+'/21';
+  const wrap=document.getElementById('codexWrap');
+  wrap.innerHTML='';
+  const elName={fire:'火',wind:'风',water:'水'};
+  const mkTitle=function(t){
+    const d=document.createElement('div');
+    d.style.cssText='font-size:14px;font-weight:600;color:#2c2c2a;margin:10px 0 4px;';
+    d.textContent=t;
+    wrap.appendChild(d);
+  };
+  const mkRow=function(els,side){
+    const row=document.createElement('div');row.className='codexrow';
+    for(const el of els){
+      for(let lv=1;lv<=3;lv++){
+        const id=codexId(side,el,lv);
+        const on=(side==='p'?save.codex.playerCats:save.codex.enemyCats).includes(id);
+        const c=document.createElement('div');
+        c.className='codexcell'+(on?' on':'');
+        const col=on?EL[el].color:'#B4B2A9';
+        c.innerHTML = side==='p'
+          ? '<div style="width:26px;height:26px;border-radius:50%;background:'+col+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700">'+lv+'</div>'
+          : '<div style="width:26px;height:26px;border-radius:5px;background:'+col+';display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700">'+lv+'</div>';
+        const lbl=document.createElement('div');
+        lbl.style.cssText='font-size:9px;color:#8a8577;text-align:center;';
+        lbl.textContent=elName[el]+lv;
+        c.appendChild(lbl);
+        row.appendChild(c);
+      }
+    }
+    wrap.appendChild(row);
+  };
+  mkTitle('我方（圆形）');
+  mkRow(['fire','wind','water'],'p');
+  mkTitle('敌方（方形）');
+  mkRow(['fire','wind','water'],'e');
+  mkTitle('Boss');
+  const brow=document.createElement('div');brow.className='codexrow';
+  for(const el of ['fire','wind','water']){
+    const on=save.codex.bosses.includes('boss_'+el);
+    const c=document.createElement('div');
+    c.className='codexcell'+(on?' on':'');
+    const col=on?EL[el].dark:'#B4B2A9';
+    c.innerHTML='<div style="width:34px;height:34px;border-radius:7px;background:'+col+';border:2px solid rgba(0,0,0,.2)"></div>';
+    const lbl=document.createElement('div');
+    lbl.style.cssText='font-size:9px;color:#8a8577;text-align:center;';
+    lbl.textContent=elName[el];
+    c.appendChild(lbl);
+    brow.appendChild(c);
+  }
+  wrap.appendChild(brow);
+}
+function renderDeck(){
+  const box=document.getElementById('deckCards');
+  box.innerHTML='';
+  const unlocked=ALL_CARDS.filter(c=>save.unlocks.cards.includes(c.id));
+  const pool=unlocked.slice();
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const shown=pool.slice(0,3);
+  deckHand=[];
+  for(const c of shown){
+    const d=document.createElement('div');
+    d.className='deckcard';
+    d.innerHTML='<div style="width:46px;height:46px;border-radius:8px;background:'+c.color+';box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)"></div><div style="font-size:12px;color:#5f5e5a;text-align:center;">'+c.name+'</div>';
+    d.onclick=function(){
+      deckHand=[c.id];
+      box.querySelectorAll('.deckcard').forEach(x=>x.classList.remove('sel'));
+      d.classList.add('sel');
+      document.getElementById('deckOk').disabled=false;
+    };
+    box.appendChild(d);
+  }
+  document.getElementById('deckOk').disabled=true;
+}
+function renderResult(){
+  const r=battleResult;if(!r)return;
+  document.getElementById('resultTitle').textContent = r.allClear ? '全部通关！' : '恭喜过关！';
+  const starsEl=document.getElementById('resultStars');
+  starsEl.innerHTML='';
+  for(let i=1;i<=3;i++){
+    const s=document.createElement('span');
+    s.className='star'+(i<=r.stars?' on':'');
+    s.textContent='★';
+    starsEl.appendChild(s);
+  }
+  // 小丑牌式逐行结算（单位：金币）
+  const rows=[
+    {k:'关卡奖励',v:r.base},
+    {k:'星级加成 ×'+r.mult,v:(r.baseGold-r.base)},
+    {k:'剩余魔法石折算',v:r.fish},
+    {k:'首次通关',v:r.first}
+  ];
+  let html='';
+  for(const row of rows){
+    const cls = row.v>0 ? 'plus' : 'zero';
+    const sign = row.v>0 ? '+' : '';
+    html += '<div class="settlerow"><div class="k">'+row.k+'</div><div class="v '+cls+'"><span class="coin" style="width:14px;height:14px;vertical-align:-2px;"></span> '+sign+row.v+'</div></div>';
+  }
+  html += '<div class="settlesep"></div>';
+  html += '<div class="settlerow"><div class="k">合计</div><div class="v"><span class="coin" style="width:16px;height:16px;vertical-align:-2px;"></span> +'+r.total+'</div></div>';
+  document.getElementById('settleBox').innerHTML=html;
+  document.getElementById('settleTotal').innerHTML='<span class="coin"></span> +'+r.total+' 元素碎片';
+}
+
+// ===== 局外系统：战斗衔接 =====
+let playerLost=false;
+function startBattle(chapterId,node){
+  currentNode={chapterId:chapterId,node:node,chapterEl:CHAPTERS.find(c=>c.id===chapterId).el};
+  const suffix=node.id.split('_').pop();
+  const lvl=LEVELS[suffix]||LEVELS.boss;
+  const hasCard = lvl.hasCard!==undefined ? lvl.hasCard : (lvl.terrains && lvl.terrains.length>0);
+  if(lvl.fixedCard){
+    // 固定卡（第6关）：直接指定一张，跳过选卡
+    deckHand=[lvl.fixedCard];
+    init(undefined,currentNode);
+    showScreen('battle');
+  }else if(hasCard){
+    // 三选一选卡
+    showScreen('deck');
+  }else{
+    // 无卡：直接进战斗
+    init(undefined,currentNode);
+    showScreen('battle');
+  }
+}
+function calcStars(){
+  if(!currentHasPlayerBase){
+    // 无我方大本营：只看是否损失单位
+    return playerLost?1:2;
+  }
+  let s=1;
+  if(playerBaseHp>=10)s=2;
+  if(playerBaseHp>=10&&!playerLost)s=3;
+  return s;
+}
+function calcReward(node,stars){
+  const base=node.type==='battle'?20:(node.type==='elite'?35:60);
+  const mult=stars===1?1:(stars===2?1.5:2);
+  const baseGold=Math.round(base*mult);
+  const fishBonus=Math.min(10,fishCount);
+  save.progress.done=save.progress.done||[];
+  const first=save.progress.done.includes(node.id)?0:Math.round(baseGold*0.5);
+  return {base:base,mult:mult,baseGold:baseGold,fish:fishBonus,first:first,total:baseGold+fishBonus+first};
+}
+function onBattleWin(){
+  if(!currentNode||!currentNode.node){showScreen('home');return;}
+  const stars=calcStars();
+  const r=calcReward(currentNode.node,stars);
+  save.coins+=r.total;
+  save.progress.done=save.progress.done||[];
+  if(!save.progress.done.includes(currentNode.node.id))save.progress.done.push(currentNode.node.id);
+  if(currentNode.node.boss){
+    if(!save.codex.bosses.includes('boss_'+currentNode.node.boss.el))save.codex.bosses.push('boss_'+currentNode.node.boss.el);
+    if(currentNode.chapterId===1)save.progress.chapter=Math.max(save.progress.chapter,2);
+    if(currentNode.chapterId===2)save.progress.chapter=Math.max(save.progress.chapter,3);
+    if(currentNode.chapterId===3)r.allClear=true;
+  }
+  persistSave();
+  battleResult=r;
+  showScreen('result');
+}
+
+// ===== 局外系统：事件 =====
+document.getElementById('expeditionBtn').addEventListener('click',()=>showScreen('expedition'));
+document.getElementById('treeBtn').addEventListener('click',()=>showScreen('tree'));
+document.getElementById('codexBtn').addEventListener('click',()=>showScreen('codex'));
+document.getElementById('storyHomeBtn').addEventListener('click',()=>showStory('intro',null));
+document.getElementById('expedBack').addEventListener('click',()=>showScreen('home'));
+document.getElementById('treeBack').addEventListener('click',()=>showScreen('home'));
+document.getElementById('codexBack').addEventListener('click',()=>showScreen('home'));
+document.getElementById('deckOk').addEventListener('click',()=>{
+  if(deckHand.length===0)return;
+  init(undefined,currentNode);
+  showScreen('battle');
+});
+// ===== 线性流程（前几关连续玩，无地图界面）=====
+const LINEAR_SEQ=['b1','b2','b3'];
+function mapUnlocked(){
+  save.progress.done=save.progress.done||[];
+  return save.progress.done.includes('c1_b3');
+}
+function startLinearNext(){
+  save.progress.done=save.progress.done||[];
+  for(const s of LINEAR_SEQ){
+    if(!save.progress.done.includes('c1_'+s)) return s;
+  }
+  return null;
+}
+function startLinear(){
+  const s=startLinearNext();
+  if(!s){ showScreen('home'); return; }
+  showStory('c1_'+s, ()=>startBattle(1, {id:'c1_'+s, type:'battle'}));
+}
+function afterIntro(){
+  if(mapUnlocked()) showScreen('home');
+  else startLinear();
+}
+document.getElementById('resultBtn').addEventListener('click',()=>{
+  battleResult=null;
+  if(startLinearNext()) startLinear();
+  else showScreen('expedition');
+});
+
+// ===== 启动 =====
+loadSave();
+if(!save.progress.introDone){
+  showStory('intro',()=>{ save.progress.introDone=true; persistSave(); afterIntro(); });
+}else{
+  afterIntro();
+}
+</script>
+</body>
+</html>
